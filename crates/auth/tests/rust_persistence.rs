@@ -10,7 +10,7 @@ use noted_auth::types::{
     SubmittedRedirectUri, Username,
 };
 use noted_auth::{AuthService, Db};
-use redb::{Database, ReadableDatabase, ReadableTableMetadata, TableDefinition};
+use redb::{Database, ReadableDatabase, ReadableTable, ReadableTableMetadata, TableDefinition};
 
 const USERS: TableDefinition<&str, &[u8]> = TableDefinition::new("users");
 const REFRESH: TableDefinition<&str, &[u8]> = TableDefinition::new("refresh");

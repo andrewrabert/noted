@@ -3,7 +3,7 @@ use std::sync::Arc;
 use noted_auth::oauth::{OAuthProtocol, RegisterOAuthClient};
 use noted_auth::types::RedirectUri;
 use noted_auth::{AuthService, Db};
-use redb::{Database, ReadableDatabase, TableDefinition};
+use redb::{Database, ReadableDatabase, ReadableTable, TableDefinition};
 
 const OAUTH_CLIENTS: TableDefinition<&str, &str> = TableDefinition::new("clients");
 
