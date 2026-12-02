@@ -49,6 +49,18 @@ fn page(auth: &str) -> String {
 <style>html,body{{margin:0;height:100%;overflow:hidden;background:#1a1b26}}</style>
 </head>
 <body>
+<!-- Without WebGPU, iced sizes its WebGL surface before the canvas is
+     measured, and wgpu panics on 0x0. This stand-in waits a frame, then reports
+     no adapter, so wgpu still uses WebGL but with the canvas measured. -->
+<script>
+if (!navigator.gpu) {{
+  const afterFrame = () => new Promise((done) => requestAnimationFrame(() => setTimeout(done)));
+  Object.defineProperty(navigator, "gpu", {{
+    configurable: true,
+    value: {{ requestAdapter: () => afterFrame().then(() => null) }},
+  }});
+}}
+</script>
 <script type="module">
 // Native editing surface only: the canvas remains the application's renderer.
 // The browser owns clipboard gestures, text services, selection, and undo.
