@@ -16,15 +16,6 @@ impl WebHost {
     }
 }
 
-/// The `data-auth` attribute the server stamped on `<html>`. This is a fact
-/// about the served page, not about the browser, so it is not on `Host`.
-pub fn served_auth() -> Option<String> {
-    web_sys::window()?
-        .document()?
-        .document_element()?
-        .get_attribute("data-auth")
-}
-
 fn location() -> Option<web_sys::Location> {
     web_sys::window().map(|window| window.location())
 }

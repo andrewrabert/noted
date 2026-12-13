@@ -101,37 +101,11 @@ pub enum Message {
     BrowserEdited(Editor, browser::Edit),
 }
 
-/// What the server stamped on the page it served: whether tool calls need a
-/// bearer. Read once at boot; nothing asks the server.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum AuthMode {
-    /// Tool calls need no bearer. There is nothing to sign in to.
-    Open,
-    /// Tool calls need a bearer minted by the server.
-    Bearer,
-}
-
-impl AuthMode {
-    /// The `data-auth` attribute value. Anything but `open` is `Bearer`, the
-    /// strict side.
-    pub fn parse(value: Option<&str>) -> AuthMode {
-        match value {
-            Some("open") => AuthMode::Open,
-            _ => AuthMode::Bearer,
-        }
-    }
-}
-
 /// Who the app is acting as.
 pub enum Auth {
-    /// The server is open; every call goes out with no bearer.
-    Open,
-    Authed(noted_core::Bearer),
+    Session(Option<noted_core::Bearer>),
     LoggedOut,
-    Txn {
-        txn: String,
-        form: LoginForm,
-    },
+    Txn { txn: String, form: LoginForm },
 }
 
 #[derive(Debug, Clone, Default)]
@@ -200,12 +174,7 @@ pub struct State {
 }
 
 impl State {
-    fn new(host: std::rc::Rc<dyn host::Host>, mode: AuthMode) -> (State, Task<Message>) {
-        if mode == AuthMode::Open {
-            let app = State::fresh(host, Auth::Open);
-            let task = initial_loads(&app);
-            return (app, task);
-        }
+    fn new(host: std::rc::Rc<dyn host::Host>) -> (State, Task<Message>) {
         match host.entry() {
             host::Entry::Code { code, state } => match (host.take_stash(), host.endpoint()) {
                 (Some((verifier, stashed)), Some(endpoint)) if stashed == state => {
@@ -245,14 +214,12 @@ impl State {
                 ),
                 Task::none(),
             ),
-            host::Entry::App => match host.stored_token() {
-                Some(token) => {
-                    let app = State::fresh(host, Auth::Authed(token));
-                    let task = initial_loads(&app);
-                    (app, task)
-                }
-                None => (State::fresh(host, Auth::LoggedOut), Task::none()),
-            },
+            host::Entry::App => {
+                let token = host.stored_token();
+                let app = State::fresh(host, Auth::Session(token));
+                let task = initial_loads(&app);
+                (app, task)
+            }
         }
     }
 
@@ -300,7 +267,7 @@ impl State {
 
     fn bearer(&self) -> Option<noted_core::Bearer> {
         match &self.auth {
-            Auth::Authed(token) => Some(token.clone()),
+            Auth::Session(token) => token.clone(),
             _ => None,
         }
     }
@@ -399,12 +366,13 @@ fn initial_loads(state: &State) -> Task<Message> {
 }
 
 fn update(state: &mut State, message: Message) -> Task<Message> {
-    // Under `Auth::Open` a refusal is a server fault, so it falls through to
-    // the handler that reports it.
-    if rejected_credential(&message) && !matches!(state.auth, Auth::Open) {
-        if matches!(state.auth, Auth::Authed(_)) {
+    if rejected_credential(&message) {
+        if let Auth::Session(token) = &state.auth {
+            let expired = token.is_some();
             state.sign_out();
-            state.status = Some("session expired; sign in again".to_string());
+            if expired {
+                state.status = Some("session expired; sign in again".to_string());
+            }
         }
         return Task::none();
     }
@@ -487,7 +455,7 @@ fn update(state: &mut State, message: Message) -> Task<Message> {
         Message::LoggedIn(Ok(token)) => {
             state.host.set_token(Some(&token));
             state.host.replace_url("/");
-            state.auth = Auth::Authed(token);
+            state.auth = Auth::Session(Some(token));
             initial_loads(state)
         }
         Message::LoggedIn(Err(error)) => {
@@ -983,17 +951,17 @@ fn view(state: &State) -> Element<'_, Message> {
         );
     }
     match &state.auth {
-        Auth::Open | Auth::Authed(_) => screen.boxed(),
+        Auth::Session(_) => screen.boxed(),
         auth => iced::widget::center(screen::login::view(auth)).boxed(),
     }
 }
 
 fn logout_button(state: &State) -> Element<'_, Message> {
     match (&state.auth, state.logout_armed) {
-        (Auth::Authed(_), false) => button(text("log out"))
+        (Auth::Session(Some(_)), false) => button(text("log out"))
             .on_press(Message::LogoutRequested)
             .boxed(),
-        (Auth::Authed(_), true) => button(text("discard edits and log out"))
+        (Auth::Session(Some(_)), true) => button(text("discard edits and log out"))
             .on_press(Message::LogoutConfirmed)
             .boxed(),
         _ => space::horizontal().boxed(),
@@ -1026,8 +994,7 @@ fn labeled_input<'a>(
 pub fn run() -> iced::Result {
     browser::install();
     let host = host::web::WebHost::install();
-    let mode = AuthMode::parse(host::web::served_auth().as_deref());
-    iced::application(move || State::new(host.clone(), mode), update, view)
+    iced::application(move || State::new(host.clone()), update, view)
         .title(noted_core::APP_NAME)
         .theme(|state: &State| state.theme.clone())
         .run()
@@ -1106,50 +1073,7 @@ mod tests {
     }
 
     fn app(host: Rc<FakeHost>) -> State {
-        State::new(host, AuthMode::Bearer).0
-    }
-
-    #[test]
-    fn an_open_page_starts_loaded_with_no_sign_in_and_ignores_a_stored_token() {
-        let host = FakeHost::new(host::Entry::App);
-        host.set_token(Some(&noted_core::Bearer::new("stale")));
-        let (state, _task) = State::new(host.clone(), AuthMode::Open);
-        assert!(matches!(state.auth, Auth::Open));
-        assert_eq!(state.bearer(), None);
-        assert!(host.stored_token().is_some(), "the token is left in place");
-    }
-
-    #[test]
-    fn an_open_page_treats_a_code_entry_as_the_app() {
-        let host = FakeHost::new(host::Entry::Code {
-            code: "c".to_string(),
-            state: "s".to_string(),
-        });
-        host.stash("v", "s");
-        let (state, _task) = State::new(host.clone(), AuthMode::Open);
-        assert!(matches!(state.auth, Auth::Open));
-        assert_eq!(state.status, None);
-        assert!(host.take_stash().is_some(), "the stash is untouched");
-    }
-
-    #[test]
-    fn an_unauthorized_reply_on_an_open_page_is_reported_and_changes_no_state() {
-        let host = FakeHost::new(host::Entry::App);
-        let (mut state, _task) = State::new(host, AuthMode::Open);
-        let _ = update(
-            &mut state,
-            Message::NotesListed(Err(api::ApiError::Unauthorized)),
-        );
-        assert!(matches!(state.auth, Auth::Open));
-        assert!(state.status.is_some());
-    }
-
-    #[test]
-    fn the_page_attribute_parses_strictly() {
-        assert_eq!(AuthMode::parse(Some("open")), AuthMode::Open);
-        assert_eq!(AuthMode::parse(Some("bearer")), AuthMode::Bearer);
-        assert_eq!(AuthMode::parse(Some("anything")), AuthMode::Bearer);
-        assert_eq!(AuthMode::parse(None), AuthMode::Bearer);
+        State::new(host).0
     }
 
     fn authed() -> (Rc<FakeHost>, State) {
@@ -1205,7 +1129,7 @@ mod tests {
             &mut state,
             Message::LoggedIn(Ok(noted_core::Bearer::new("minted"))),
         );
-        assert!(matches!(state.auth, Auth::Authed(_)));
+        assert!(matches!(state.auth, Auth::Session(Some(_))));
         assert_eq!(
             host.stored_token().map(|token| token.expose().to_string()),
             Some("minted".to_string())
@@ -1216,7 +1140,7 @@ mod tests {
     #[test]
     fn a_txn_entry_shows_the_login_form_and_loads_nothing() {
         let host = FakeHost::new(host::Entry::Txn("txn-1".to_string()));
-        let (state, _task) = State::new(host, AuthMode::Bearer);
+        let (state, _task) = State::new(host);
         assert!(matches!(&state.auth, Auth::Txn { txn, .. } if txn == "txn-1"));
         assert!(state.notes.is_empty());
     }
@@ -1349,7 +1273,11 @@ mod tests {
 
     #[test]
     fn a_failed_exchange_shows_the_overlay_and_clears_the_address_bar() {
-        let host = FakeHost::new(host::Entry::App);
+        let host = FakeHost::new(host::Entry::Code {
+            code: "c".to_string(),
+            state: "s".to_string(),
+        });
+        host.stash("v", "s");
         let mut state = app(host.clone());
         let _ = update(
             &mut state,
@@ -1366,7 +1294,7 @@ mod tests {
         state.editing = true;
         let _ = update(&mut state, Message::LogoutRequested);
         assert!(state.logout_armed, "the first press arms");
-        assert!(matches!(state.auth, Auth::Authed(_)));
+        assert!(matches!(state.auth, Auth::Session(Some(_))));
         let _ = update(&mut state, Message::EditToggled);
         assert!(!state.editing);
         assert!(!state.logout_armed, "leaving edit mode disarms");

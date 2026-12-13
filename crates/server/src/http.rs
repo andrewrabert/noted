@@ -1,5 +1,5 @@
 use std::convert::Infallible;
-use std::sync::{Arc, LazyLock};
+use std::sync::Arc;
 
 use axum::{
     Extension, Json, Router,
@@ -26,45 +26,36 @@ use futures_util::Stream;
 use noted_auth::{Denial, Verified};
 use noted_core::error::{NotedError, json_error};
 use noted_core::tools::{Tool, Tools, WatchArgs};
-use noted_core::{APP_NAME, NoteWatch, NotedRoot, PolicyFragment};
+use noted_core::{NoteWatch, NotedRoot, PolicyFragment};
 use url::form_urlencoded;
 
-const MODULE: &str = include_str!(concat!(env!("OUT_DIR"), "/noted_ui.module.js"));
-
-/// The page for an open server: tool calls need no bearer.
-static OPEN_DOCUMENT: LazyLock<String> = LazyLock::new(|| page("open"));
-
-/// The page for a server that mints tokens: tool calls need a bearer.
-static BEARER_DOCUMENT: LazyLock<String> = LazyLock::new(|| page("bearer"));
-
-/// The one document, wasm inside it, `data-auth` on `<html>` naming the mode.
-fn page(auth: &str) -> String {
-    format!(
-        r#"<!DOCTYPE html>
-<html lang="en" data-auth="{auth}">
+// TODO: this is slop.
+pub(crate) const DOCUMENT: &str = concat!(
+    r#"<!DOCTYPE html>
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>{APP_NAME}</title>
-<style>html,body{{margin:0;height:100%;overflow:hidden;background:#1a1b26}}</style>
+<title>noted</title>
+<style>html,body{margin:0;height:100%;overflow:hidden;background:#1a1b26}</style>
 </head>
 <body>
 <!-- Without WebGPU, iced sizes its WebGL surface before the canvas is
      measured, and wgpu panics on 0x0. This stand-in waits a frame, then reports
      no adapter, so wgpu still uses WebGL but with the canvas measured. -->
 <script>
-if (!navigator.gpu) {{
+if (!navigator.gpu) {
   const afterFrame = () => new Promise((done) => requestAnimationFrame(() => setTimeout(done)));
-  Object.defineProperty(navigator, "gpu", {{
+  Object.defineProperty(navigator, "gpu", {
     configurable: true,
-    value: {{ requestAdapter: () => afterFrame().then(() => null) }},
-  }});
-}}
+    value: { requestAdapter: () => afterFrame().then(() => null) },
+  });
+}
 </script>
 <script type="module">
 // Native editing surface only: the canvas remains the application's renderer.
 // The browser owns clipboard gestures, text services, selection, and undo.
-(() => {{
+(() => {
   const fields = new Map();
   let nextId = 0;
   let loginForm = null;
@@ -74,34 +65,34 @@ if (!navigator.gpu) {{
   const isLogin = purpose => isCredential(purpose) || purpose === "submit";
   const isButton = purpose => purpose === "submit" || purpose === "keyboard";
 
-  function toggleKeyboard(hide) {{
-    if (!lastEditor || !lastEditor.el.isConnected || lastEditor.el.readOnly) {{
+  function toggleKeyboard(hide) {
+    if (!lastEditor || !lastEditor.el.isConnected || lastEditor.el.readOnly) {
       lastEditor = [...fields.values()].find(field => !isButton(field.purpose) && !field.el.readOnly && field.state?.clip[3] > 0);
-    }}
+    }
     if (!lastEditor) return;
-    if (hide) {{
-      try {{ navigator.virtualKeyboard?.hide(); }} catch {{ /* blur is the fallback */ }}
+    if (hide) {
+      try { navigator.virtualKeyboard?.hide(); } catch { /* blur is the fallback */ }
       lastEditor.el.blur();
-    }} else {{
+    } else {
       // This runs in the click handler, while mobile user activation is live.
-      lastEditor.el.focus({{ preventScroll: true }});
-      try {{ navigator.virtualKeyboard?.show(); }} catch {{ /* focus is the fallback */ }}
-    }}
-  }}
+      lastEditor.el.focus({ preventScroll: true });
+      try { navigator.virtualKeyboard?.show(); } catch { /* focus is the fallback */ }
+    }
+  }
 
-  function viewport() {{
+  function viewport() {
     const canvas = document.querySelector("canvas");
     if (!canvas) return;
     const visible = window.visualViewport;
     canvas.style.position = "fixed";
-    canvas.style.left = `${{visible?.offsetLeft || 0}}px`;
-    canvas.style.top = `${{visible?.offsetTop || 0}}px`;
-    canvas.style.width = `${{visible?.width || window.innerWidth}}px`;
-    canvas.style.height = `${{visible?.height || window.innerHeight}}px`;
+    canvas.style.left = `${visible?.offsetLeft || 0}px`;
+    canvas.style.top = `${visible?.offsetTop || 0}px`;
+    canvas.style.width = `${visible?.width || window.innerWidth}px`;
+    canvas.style.height = `${visible?.height || window.innerHeight}px`;
     // winit observes the CSS canvas size and sends Iced a resize event.
     for (const [id, field] of fields) if (field.state) api.sync(id, JSON.stringify(field.state));
-  }}
-  function form() {{
+  }
+  function form() {
     if (loginForm) return loginForm;
     loginForm = document.createElement("form");
     loginForm.id = "noted-login";
@@ -114,25 +105,25 @@ if (!navigator.gpu) {{
     transaction.name = "txn";
     transaction.value = new URLSearchParams(location.search).get("txn") || "";
     loginForm.append(transaction);
-    loginForm.addEventListener("submit", event => {{
+    loginForm.addEventListener("submit", event => {
       event.preventDefault();
       const submit = [...fields.values()].find(field => field.purpose === "submit");
       if (submit && !submit.el.disabled) emit(submit, "submit");
-    }});
+    });
     document.body.append(loginForm);
     // Extensions do not all dispatch input/change when filling a field.
-    autofillTimer = setInterval(() => {{
+    autofillTimer = setInterval(() => {
       for (const field of fields.values()) detectAutofill(field);
-    }}, 200);
+    }, 200);
     return loginForm;
-  }}
-  function detectAutofill(field) {{
+  }
+  function detectAutofill(field) {
     if ((field.purpose === "username" || field.purpose === "current-password") &&
         field.el.value !== field.observed && !field.composing) emit(field, "input");
-  }}
+  }
   const style = document.createElement("style");
   style.textContent = `
-    .noted-input {{
+    .noted-input {
       position: fixed; box-sizing: border-box; margin: 0; border: 0;
       border-radius: 0; outline: none; resize: none; appearance: none;
       background: transparent; color: transparent; caret-color: transparent;
@@ -140,133 +131,133 @@ if (!navigator.gpu) {{
       font-family: 'Noted Fira Sans', sans-serif; font-weight: 400;
       font-kerning: normal; font-variant-ligatures: normal; letter-spacing: normal;
       overflow: hidden; scrollbar-width: none; z-index: 1;
-    }}
-    .noted-input::selection {{ color: transparent; background: transparent; }}
-    .noted-input::-webkit-scrollbar {{ display: none; }}
-    .noted-input:autofill {{ transition: background-color 999999s; }}
-    .noted-input:-webkit-autofill {{ transition: background-color 999999s; }}
+    }
+    .noted-input::selection { color: transparent; background: transparent; }
+    .noted-input::-webkit-scrollbar { display: none; }
+    .noted-input:autofill { transition: background-color 999999s; }
+    .noted-input:-webkit-autofill { transition: background-color 999999s; }
   `;
   document.head.append(style);
 
-  function emit(field, kind) {{
+  function emit(field, kind) {
     const el = field.el;
     field.observed = el.value;
     field.seq += 1;
-    field.send(JSON.stringify({{
+    field.send(JSON.stringify({
       seq: field.seq, kind, value: el.value,
       start: el.selectionStart ?? 0, end: el.selectionEnd ?? 0,
       backward: el.selectionDirection === "backward",
       focused: document.activeElement === el,
       scroll: kind === "scroll" ? field.scrollDelta : 0,
-    }}));
-  }}
+    }));
+  }
 
-  function selected(field) {{
-    return `${{field.el.selectionStart}}:${{field.el.selectionEnd}}:${{field.el.selectionDirection}}`;
-  }}
+  function selected(field) {
+    return `${field.el.selectionStart}:${field.el.selectionEnd}:${field.el.selectionDirection}`;
+  }
 
-  function selection(field) {{
+  function selection(field) {
     const current = selected(field);
-    if (current !== field.selection) {{
+    if (current !== field.selection) {
       field.selection = current;
       emit(field, "selection");
-    }}
-  }}
+    }
+  }
 
-  const api = {{
-    async font(bytes) {{
+  const api = {
+    async font(bytes) {
       const face = new FontFace("Noted Fira Sans", bytes);
       document.fonts.add(await face.load());
-    }},
-    create(send, multiline, secure, label, purpose) {{
+    },
+    create(send, multiline, secure, label, purpose) {
       const id = ++nextId;
       const el = document.createElement(isButton(purpose) ? "button" : multiline ? "textarea" : "input");
       if (!multiline) el.type = isButton(purpose) ? (purpose === "submit" ? "submit" : "button") : secure ? "password" : "text";
       el.className = "noted-input";
       el.setAttribute("aria-label", label);
       el.autocomplete = purpose === "username" || purpose === "current-password" ? purpose : "off";
-      if (isLogin(purpose)) {{
-        el.id = `noted-login-${{purpose}}`;
+      if (isLogin(purpose)) {
+        el.id = `noted-login-${purpose}`;
         el.name = purpose === "current-password" ? "password" : purpose;
-        if (purpose !== "submit") {{
+        if (purpose !== "submit") {
           el.required = true;
           el.autocapitalize = "none";
-        }}
-      }}
+        }
+      }
       el.spellcheck = false;
-      if (!isButton(purpose)) {{
+      if (!isButton(purpose)) {
         el.inputMode = "text";
         el.enterKeyHint = multiline ? "enter" : purpose === "username" ? "next" : purpose === "current-password" ? "go" : "done";
-      }}
+      }
       el.style.display = "none";
-      const field = {{ el, send, purpose, observed: "", seq: 0, composing: false, selection: "", scroll: 0, scrollDelta: 0 }};
+      const field = { el, send, purpose, observed: "", seq: 0, composing: false, selection: "", scroll: 0, scrollDelta: 0 };
       fields.set(id, field);
-      el.addEventListener("focus", () => {{
+      el.addEventListener("focus", () => {
         if (!isButton(purpose)) lastEditor = field;
         emit(field, "focus");
-      }});
-      if (purpose === "keyboard") {{
-        el.addEventListener("pointerdown", () => {{
+      });
+      if (purpose === "keyboard") {
+        el.addEventListener("pointerdown", () => {
           field.hideKeyboard = !!lastEditor && document.activeElement === lastEditor.el;
-        }});
-        el.addEventListener("click", () => {{
+        });
+        el.addEventListener("click", () => {
           toggleKeyboard(field.hideKeyboard || false);
           field.hideKeyboard = false;
-        }});
-      }}
+        });
+      }
       el.addEventListener("blur", () => emit(field, "focus"));
-      el.addEventListener("input", () => {{
+      el.addEventListener("input", () => {
         field.selection = selected(field);
         emit(field, "input");
-      }});
+      });
       el.addEventListener("change", () => detectAutofill(field));
       el.addEventListener("select", () => selection(field));
-      el.addEventListener("compositionstart", () => {{ field.composing = true; }});
-      el.addEventListener("compositionend", () => {{
+      el.addEventListener("compositionstart", () => { field.composing = true; });
+      el.addEventListener("compositionend", () => {
         field.composing = false;
         emit(field, "input");
-      }});
-      el.addEventListener("keydown", event => {{
+      });
+      el.addEventListener("keydown", event => {
         // Preserve all native clipboard/undo/navigation defaults. Iced receives
         // the resulting input/selection events, not a second keyboard edit.
         event.stopPropagation();
-        if (!multiline && !isButton(purpose) && event.key === "Enter" && !event.isComposing) {{
+        if (!multiline && !isButton(purpose) && event.key === "Enter" && !event.isComposing) {
           event.preventDefault();
           if (purpose === "current-password" || purpose === "submit") form().requestSubmit();
-          else {{
-            if (purpose === "username") document.getElementById("noted-login-current-password")?.focus({{ preventScroll: true }});
+          else {
+            if (purpose === "username") document.getElementById("noted-login-current-password")?.focus({ preventScroll: true });
             emit(field, "submit");
-          }}
-        }}
-      }});
-      if (secure) {{
-        for (const name of ["copy", "cut"]) {{
+          }
+        }
+      });
+      if (secure) {
+        for (const name of ["copy", "cut"]) {
           el.addEventListener(name, event => event.preventDefault());
-        }}
-      }}
-      el.addEventListener("scroll", () => {{
+        }
+      }
+      el.addEventListener("scroll", () => {
         const lineHeight = Number.parseFloat(el.style.lineHeight) || 20;
         const line = Math.round(el.scrollTop / lineHeight);
-        if (line !== field.scroll) {{
+        if (line !== field.scroll) {
           field.scrollDelta = field.scroll - line;
           field.scroll = line;
           emit(field, "scroll");
-        }}
-      }});
+        }
+      });
       // Keep wheel scrolling within the native multiline editor. Single-line
       // inputs pass it through to the Iced canvas so their parent can scroll.
-      el.addEventListener("wheel", event => {{
-        if (multiline && el.scrollHeight > el.clientHeight) {{
+      el.addEventListener("wheel", event => {
+        if (multiline && el.scrollHeight > el.clientHeight) {
           event.preventDefault();
           el.scrollTop += event.deltaY * (event.deltaMode === 1 ? Number.parseFloat(el.style.lineHeight) : 1);
-        }} else {{
+        } else {
           document.querySelector("canvas")?.dispatchEvent(new WheelEvent("wheel", event));
-        }}
-      }}, {{ passive: false }});
+        }
+      }, { passive: false });
       (isLogin(purpose) ? form() : document.body).append(el);
       return id;
-    }},
-    sync(id, json) {{
+    },
+    sync(id, json) {
       const field = fields.get(id);
       if (!field) return;
       const s = JSON.parse(json), el = field.el;
@@ -279,79 +270,71 @@ if (!navigator.gpu) {{
       el.tabIndex = s.enabled ? 0 : -1;
       el.style.pointerEvents = s.enabled ? "auto" : "none";
       const canvas = document.querySelector("canvas")?.getBoundingClientRect();
-      el.style.left = `${{s.x + (canvas?.left || 0)}}px`;
-      el.style.top = `${{s.y + (canvas?.top || 0)}}px`;
-      el.style.width = `${{s.width}}px`;
-      el.style.height = `${{s.height}}px`;
-      el.style.padding = s.padding.map(p => `${{p}}px`).join(" ");
-      el.style.fontSize = `${{s.size}}px`;
-      el.style.lineHeight = `${{s.lineHeight}}px`;
-      el.style.clipPath = `inset(${{Math.max(0, s.clip[1] - s.y)}}px ${{Math.max(0, s.x + s.width - s.clip[0] - s.clip[2])}}px ${{Math.max(0, s.y + s.height - s.clip[1] - s.clip[3])}}px ${{Math.max(0, s.clip[0] - s.x)}}px)`;
+      el.style.left = `${s.x + (canvas?.left || 0)}px`;
+      el.style.top = `${s.y + (canvas?.top || 0)}px`;
+      el.style.width = `${s.width}px`;
+      el.style.height = `${s.height}px`;
+      el.style.padding = s.padding.map(p => `${p}px`).join(" ");
+      el.style.fontSize = `${s.size}px`;
+      el.style.lineHeight = `${s.lineHeight}px`;
+      el.style.clipPath = `inset(${Math.max(0, s.clip[1] - s.y)}px ${Math.max(0, s.x + s.width - s.clip[0] - s.clip[2])}px ${Math.max(0, s.y + s.height - s.clip[1] - s.clip[3])}px ${Math.max(0, s.clip[0] - s.x)}px)`;
       // An older Iced frame must never overwrite newer typing or composition.
-      if (s.ack !== null && s.ack >= field.seq && !field.composing) {{
-        if (el.value !== s.value) {{
+      if (s.ack !== null && s.ack >= field.seq && !field.composing) {
+        if (el.value !== s.value) {
           const start = el.selectionStart, end = el.selectionEnd, direction = el.selectionDirection;
           el.value = s.value;
-          if (typeof el.setSelectionRange === "function") {{
+          if (typeof el.setSelectionRange === "function") {
             el.setSelectionRange(Math.min(start, el.value.length), Math.min(end, el.value.length), direction);
-          }}
+          }
           field.observed = el.value;
           field.selection = selected(field);
-        }}
-        if (visible && s.focused && document.activeElement !== el) el.focus({{ preventScroll: true }});
-      }}
-    }},
-    credentials() {{
+        }
+        if (visible && s.focused && document.activeElement !== el) el.focus({ preventScroll: true });
+      }
+    },
+    credentials() {
       if (!loginForm) return "null";
       return JSON.stringify([
         loginForm.elements.namedItem("username")?.value || "",
         loginForm.elements.namedItem("password")?.value || "",
       ]);
-    }},
-    remove(id) {{
+    },
+    remove(id) {
       const field = fields.get(id);
       if (!field) return;
       // Remove listeners before dropping the Rust callback (blur can fire on removal).
-      field.send = () => {{}};
+      field.send = () => {};
       field.el.remove();
       fields.delete(id);
       if (lastEditor === field) lastEditor = null;
-      if (loginForm && ![...fields.values()].some(field => isLogin(field.purpose))) {{
+      if (loginForm && ![...fields.values()].some(field => isLogin(field.purpose))) {
         loginForm.remove(); loginForm = null;
         clearInterval(autofillTimer); autofillTimer = null;
-      }}
-    }},
-  }};
-  document.addEventListener("selectionchange", () => {{
-    for (const field of fields.values()) {{
+      }
+    },
+  };
+  document.addEventListener("selectionchange", () => {
+    for (const field of fields.values()) {
       if (document.activeElement === field.el) selection(field);
-    }}
-  }});
+    }
+  });
   window.visualViewport?.addEventListener("resize", viewport);
   window.visualViewport?.addEventListener("scroll", viewport);
   window.addEventListener("resize", viewport);
   // Iced inserts its canvas after WASM starts, after this inline script runs.
-  const observer = new MutationObserver(() => {{
-    if (document.querySelector("canvas")) {{ observer.disconnect(); viewport(); }}
-  }});
-  observer.observe(document.body, {{ childList: true }});
+  const observer = new MutationObserver(() => {
+    if (document.querySelector("canvas")) { observer.disconnect(); viewport(); }
+  });
+  observer.observe(document.body, { childList: true });
   globalThis.notedInput = api;
-}})();
-{MODULE}
+})();
+"#,
+    include_str!(concat!(env!("OUT_DIR"), "/noted_ui.module.js")),
+    r#"
 </script>
 </body>
 </html>"#
-    )
-}
-
-/// The page stamped with whether tool calls need a bearer.
-pub(crate) fn document(requires_bearer: bool) -> Html<&'static str> {
-    Html(if requires_bearer {
-        BEARER_DOCUMENT.as_str()
-    } else {
-        OPEN_DOCUMENT.as_str()
-    })
-}
+);
 
 struct ApiError {
     status: StatusCode,
@@ -453,8 +436,6 @@ pub fn build_app(served: Served) -> Router {
     let state = AppState {
         auth: served.auth.clone(),
     };
-    let requires_bearer = state.requires_bearer();
-
     let inner = match &served.kind {
         ServedKind::Origin(root) => Router::new()
             .route(
@@ -514,7 +495,7 @@ pub fn build_app(served: Served) -> Router {
             state.clone(),
             |State(state): State<AppState>, request, next| auth_middleware(state, request, next),
         ))
-        .route("/", get(move || async move { document(requires_bearer) }))
+        .route("/", get(|| async { Html(DOCUMENT) }))
 }
 
 fn mcp_service(root: NotedRoot) -> StreamableHttpService<McpContext, LocalSessionManager> {

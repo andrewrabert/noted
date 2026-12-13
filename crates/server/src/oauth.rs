@@ -282,7 +282,7 @@ async fn login_get(State(state): State<AuthState>, RawQuery(raw): RawQuery) -> R
     match status {
         // A login transaction exists only when the server mints tokens.
         noted_auth::oauth::AuthorizationStatus::Pending => {
-            crate::http::document(true).into_response()
+            axum::response::Html(crate::http::DOCUMENT).into_response()
         }
         noted_auth::oauth::AuthorizationStatus::Unknown => (
             StatusCode::BAD_REQUEST,

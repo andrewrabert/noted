@@ -9,8 +9,7 @@ pub(crate) const PASSWORD: iced::widget::Id = iced::widget::Id::new("login-passw
 
 /// `LoggedOut` is a titled card with one "Sign in" button. `Txn` is that card
 /// with a username, a `.secure(true)` password, and a submit button, every
-/// control disabled while the form is busy, its error beneath. `Open` and
-/// `Authed` never reach here.
+/// control disabled while the form is busy, its error beneath.
 pub(crate) fn view(auth: &Auth) -> Element<'_, Message> {
     let card = match auth {
         Auth::Txn { form, .. } => {
