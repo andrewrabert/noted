@@ -5,9 +5,9 @@ use crate::credential::{Caveat, KeyRecord, Macaroon, MacaroonId};
 use crate::db::MintRecord;
 use crate::service::{AuthService, MintSummary};
 use crate::types::{CredentialPresentation, Fingerprint, Owner};
-use noted::PolicyFragment;
-use noted::error::{Result, rejected};
-use noted::types::UnixEpochSeconds;
+use noted_core::PolicyFragment;
+use noted_core::error::{Result, rejected};
+use noted_core::types::UnixEpochSeconds;
 
 /// What a server knows about the caller once the bearer has been read.
 #[derive(Clone, Debug)]

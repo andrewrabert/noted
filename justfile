@@ -81,6 +81,10 @@ outdated:
         fi
     done
 
+# Find unused dependencies
+machete:
+    @cargo machete {{justfile_directory()}}
+
 # Update dependencies
 [positional-arguments]
 update *args:

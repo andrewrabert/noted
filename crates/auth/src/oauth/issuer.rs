@@ -9,7 +9,7 @@ use super::engine::DEFAULT_SCOPE;
 use crate::db::RefreshRecord;
 use crate::service::{AuthService, Login};
 use crate::types::{ClientId, Owner, RefreshToken, Username};
-use noted::error::Result;
+use noted_core::error::Result;
 
 /// Nothing this server issues expires. `oxide_auth` still demands a deadline on
 /// every grant, so every grant carries the same unreachable one.

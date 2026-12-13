@@ -1,16 +1,16 @@
 mod common;
 
 use common::{confined, dp, found, grep, held, note, notes_root, read, rp, write};
-use noted::note::LogQuery;
-use noted::store::NotedDir;
-use noted::tasks::{TaskDue, TaskNote, TaskQuery, TaskTitle};
-use noted::{NotePath, NotedRoot, PolicyFragment, TaskPath, TextPath};
+use noted_core::note::LogQuery;
+use noted_core::store::NotedDir;
+use noted_core::tasks::{TaskDue, TaskNote, TaskQuery, TaskTitle};
+use noted_core::{NotePath, NotedRoot, PolicyFragment, TaskPath, TextPath};
 
 fn tt(s: &str) -> TaskTitle {
     s.parse().unwrap()
 }
 
-async fn create(root: &NotedRoot, task: &str, dir: &str) -> noted::Result<TaskNote> {
+async fn create(root: &NotedRoot, task: &str, dir: &str) -> noted_core::Result<TaskNote> {
     root.task_create(&tt(task), &dp(dir), TaskDue::none(), &"".into())
         .await
 }
@@ -46,7 +46,7 @@ fn a_policy_travels_as_canonical_json() {
     assert!(r#"{"paths":{"/a":"rw"}}"#.parse::<PolicyFragment>().is_err());
 }
 
-fn chained(dir: &tempfile::TempDir, chain: &[&str]) -> noted::Result<NotedRoot> {
+fn chained(dir: &tempfile::TempDir, chain: &[&str]) -> noted_core::Result<NotedRoot> {
     let chain: Vec<PolicyFragment> = chain.iter().map(|text| held(text)).collect();
     NotedRoot::open(NotedDir::new(notes_root(dir)), None)?.with_authority(&chain)
 }
@@ -331,7 +331,10 @@ fn reserved_names_are_unspellable() {
         "/.trash/x",
         "/a/.hidden",
     ] {
-        assert!(noted::NotePath::new(spelled).is_err(), "accepted {spelled}");
+        assert!(
+            noted_core::NotePath::new(spelled).is_err(),
+            "accepted {spelled}"
+        );
     }
 }
 

@@ -1,8 +1,8 @@
 use std::sync::Arc;
 
-use noted::error::{Result, json_error};
 use noted_auth::administration::{AdminCommand, AdminOutcome, Administration};
 use noted_auth::types::{Password, Username};
+use noted_core::error::{Result, json_error};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 #[cfg(unix)]
@@ -26,7 +26,7 @@ enum AdminRequest {
     },
     UserSetPolicy {
         name: String,
-        policy: noted::PolicyFragment,
+        policy: noted_core::PolicyFragment,
     },
     UserList,
     UserGet {
@@ -36,7 +36,7 @@ enum AdminRequest {
         name: String,
     },
     KeyCreate {
-        policy: noted::PolicyFragment,
+        policy: noted_core::PolicyFragment,
     },
     KeyList,
 }

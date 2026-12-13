@@ -67,15 +67,15 @@ impl Host for WebHost {
         }
     }
 
-    fn stored_token(&self) -> Option<noted::Bearer> {
+    fn stored_token(&self) -> Option<noted_core::Bearer> {
         local()?
             .get_item(TOKEN_KEY)
             .ok()?
             .filter(|token| !token.is_empty())
-            .map(noted::Bearer::new)
+            .map(noted_core::Bearer::new)
     }
 
-    fn set_token(&self, token: Option<&noted::Bearer>) {
+    fn set_token(&self, token: Option<&noted_core::Bearer>) {
         let Some(store) = local() else {
             return;
         };

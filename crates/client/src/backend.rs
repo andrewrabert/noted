@@ -3,23 +3,23 @@ use serde::de::DeserializeOwned;
 use serde_json::Value;
 
 use crate::upstream::{Reply, Transport, Upstream};
-use noted::Endpoint;
-use noted::NotedRoot;
-use noted::PolicyArgs;
-use noted::error::{NotedError, Result, json_error, rejected, unavailable};
-use noted::note::{LogNote, TextNote, Trashed};
-use noted::search::Hit;
-use noted::store::NotedDir;
-use noted::tasks::TaskNote;
-use noted::tools::{
+use noted_core::Endpoint;
+use noted_core::NotedRoot;
+use noted_core::PolicyArgs;
+use noted_core::error::{NotedError, Result, json_error, rejected, unavailable};
+use noted_core::note::{LogNote, TextNote, Trashed};
+use noted_core::search::Hit;
+use noted_core::store::NotedDir;
+use noted_core::tasks::TaskNote;
+use noted_core::tools::{
     CreateTaskArgs, DeleteArgs, EditArgs, GetLogArgs, GetTasksArgs, LogArgs, MoveArgs,
     MoveTaskArgs, ReadArgs, SearchLogArgs, SearchNotesArgs, SearchTasksArgs, Tool, Tools,
     UpdateTaskArgs, WriteArgs,
 };
-use noted::types::{Bearer, Source};
-use noted::{LogPath, TaskPath, TextPath};
+use noted_core::types::{Bearer, Source};
+use noted_core::{LogPath, TaskPath, TextPath};
 #[cfg(not(target_arch = "wasm32"))]
-use noted::{NoteEvent, NoteWatch, tools::WatchArgs};
+use noted_core::{NoteEvent, NoteWatch, tools::WatchArgs};
 
 /// What a client invokes against: a notes tree on this host, or another
 /// server reached over an upstream.

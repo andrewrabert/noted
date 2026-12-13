@@ -9,10 +9,10 @@ use iced::widget::{
 };
 use iced::{Element, Fill, Task, Theme, Widget};
 
-use noted::search::Hit;
-use noted::tasks::{TaskDue, TaskNote, TaskState};
-use noted::{LogNote, LogPath, NotePath, TaskPath, TextNote, TextPath, Trashed};
 use noted_client::Backend;
+use noted_core::search::Hit;
+use noted_core::tasks::{TaskDue, TaskNote, TaskState};
+use noted_core::{LogNote, LogPath, NotePath, TaskPath, TextNote, TextPath, Trashed};
 
 const LOG_LIMIT: i64 = 50;
 
@@ -41,7 +41,7 @@ pub enum Message {
     LoginPasswordChanged(String),
     LoginUsernameSubmitted,
     LoginSubmitted,
-    LoggedIn(Result<noted::Bearer, api::ApiError>),
+    LoggedIn(Result<noted_core::Bearer, api::ApiError>),
     TxnSubmitted(Result<String, api::ApiError>),
     LogoutRequested,
     LogoutConfirmed,
@@ -126,7 +126,7 @@ impl AuthMode {
 pub enum Auth {
     /// The server is open; every call goes out with no bearer.
     Open,
-    Authed(noted::Bearer),
+    Authed(noted_core::Bearer),
     LoggedOut,
     Txn {
         txn: String,
@@ -166,7 +166,7 @@ pub struct State {
     theme: Theme,
 
     notes: Vec<String>,
-    picker: picker::PickerState,
+    picker: noted_picker::PickerState,
     filter: String,
     open: Option<String>,
     preview: markdown::Content,
@@ -266,7 +266,7 @@ impl State {
             status: None,
             theme: Theme::TokyoNight,
             notes: Vec::new(),
-            picker: picker::PickerState::new(Vec::new()),
+            picker: noted_picker::PickerState::new(Vec::new()),
             filter: String::new(),
             open: None,
             preview: markdown::Content::new(),
@@ -298,7 +298,7 @@ impl State {
         }
     }
 
-    fn bearer(&self) -> Option<noted::Bearer> {
+    fn bearer(&self) -> Option<noted_core::Bearer> {
         match &self.auth {
             Auth::Authed(token) => Some(token.clone()),
             _ => None,
@@ -326,17 +326,17 @@ impl State {
     }
 
     fn refilter(&mut self) {
-        self.picker.on_key(picker::Key::ClearQuery);
+        self.picker.on_key(noted_picker::Key::ClearQuery);
         for c in self.filter.chars() {
-            self.picker.on_key(picker::Key::Char(c));
+            self.picker.on_key(noted_picker::Key::Char(c));
         }
     }
 
     /// The backend every call goes to; a page with no origin has none.
-    fn remote(&self) -> noted::Result<Backend> {
+    fn remote(&self) -> noted_core::Result<Backend> {
         match self.host.endpoint() {
             Some(endpoint) => api::remote(endpoint, self.bearer()),
-            None => Err(noted::error::unavailable("the page has no origin")),
+            None => Err(noted_core::error::unavailable("the page has no origin")),
         }
     }
 
@@ -358,8 +358,8 @@ fn list_notes(state: &State) -> Task<Message> {
         api::search_notes(
             state.remote(),
             ".".to_string(),
-            noted::search::SearchMode::Path,
-            noted::search::SearchOrder::Modified,
+            noted_core::search::SearchMode::Path,
+            noted_core::search::SearchOrder::Modified,
         ),
         Message::NotesListed,
     )
@@ -367,7 +367,7 @@ fn list_notes(state: &State) -> Task<Message> {
 
 /// The built-in client's redirect URI for this origin.
 fn redirect_uri(endpoint: &str) -> String {
-    match endpoint.parse::<noted::HttpUrl>() {
+    match endpoint.parse::<noted_core::HttpUrl>() {
         Ok(base) => noted_client::oauth::web_redirect_uri(&base),
         Err(_) => format!("{}/", endpoint.trim_end_matches('/')),
     }
@@ -413,12 +413,12 @@ fn update(state: &mut State, message: Message) -> Task<Message> {
             let Some(Ok(base)) = state
                 .host
                 .endpoint()
-                .map(|endpoint| endpoint.parse::<noted::HttpUrl>())
+                .map(|endpoint| endpoint.parse::<noted_core::HttpUrl>())
             else {
                 return Task::none();
             };
-            let verifier = noted::util::random_token(48);
-            let secret = noted::util::random_token(24);
+            let verifier = noted_core::util::random_token(48);
+            let secret = noted_core::util::random_token(24);
             state.host.stash(&verifier, &secret);
             state.host.navigate(
                 noted_client::oauth::authorize_url(
@@ -527,7 +527,7 @@ fn update(state: &mut State, message: Message) -> Task<Message> {
         }
         Message::NotesListed(Ok(hits)) => {
             state.notes = hits.iter().map(|hit| hit.path.to_string()).collect();
-            state.picker = picker::PickerState::new(state.notes.clone());
+            state.picker = noted_picker::PickerState::new(state.notes.clone());
             state.refilter();
             Task::none()
         }
@@ -1028,7 +1028,7 @@ pub fn run() -> iced::Result {
     let host = host::web::WebHost::install();
     let mode = AuthMode::parse(host::web::served_auth().as_deref());
     iced::application(move || State::new(host.clone(), mode), update, view)
-        .title(noted::APP_NAME)
+        .title(noted_core::APP_NAME)
         .theme(|state: &State| state.theme.clone())
         .run()
 }
@@ -1052,7 +1052,7 @@ mod tests {
     struct FakeHost {
         entry: host::Entry,
         endpoint: Option<String>,
-        token: RefCell<Option<noted::Bearer>>,
+        token: RefCell<Option<noted_core::Bearer>>,
         stash: RefCell<Option<(String, String)>>,
         navigated: RefCell<Option<String>>,
         replaced: RefCell<Option<String>>,
@@ -1080,11 +1080,11 @@ mod tests {
             self.entry.clone()
         }
 
-        fn stored_token(&self) -> Option<noted::Bearer> {
+        fn stored_token(&self) -> Option<noted_core::Bearer> {
             self.token.borrow().clone()
         }
 
-        fn set_token(&self, token: Option<&noted::Bearer>) {
+        fn set_token(&self, token: Option<&noted_core::Bearer>) {
             *self.token.borrow_mut() = token.cloned();
         }
 
@@ -1112,7 +1112,7 @@ mod tests {
     #[test]
     fn an_open_page_starts_loaded_with_no_sign_in_and_ignores_a_stored_token() {
         let host = FakeHost::new(host::Entry::App);
-        host.set_token(Some(&noted::Bearer::new("stale")));
+        host.set_token(Some(&noted_core::Bearer::new("stale")));
         let (state, _task) = State::new(host.clone(), AuthMode::Open);
         assert!(matches!(state.auth, Auth::Open));
         assert_eq!(state.bearer(), None);
@@ -1154,7 +1154,7 @@ mod tests {
 
     fn authed() -> (Rc<FakeHost>, State) {
         let host = FakeHost::new(host::Entry::App);
-        host.set_token(Some(&noted::Bearer::new("t")));
+        host.set_token(Some(&noted_core::Bearer::new("t")));
         let state = app(host.clone());
         (host, state)
     }
@@ -1203,7 +1203,7 @@ mod tests {
         let mut state = app(host.clone());
         let _ = update(
             &mut state,
-            Message::LoggedIn(Ok(noted::Bearer::new("minted"))),
+            Message::LoggedIn(Ok(noted_core::Bearer::new("minted"))),
         );
         assert!(matches!(state.auth, Auth::Authed(_)));
         assert_eq!(

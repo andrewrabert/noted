@@ -4,8 +4,8 @@ use std::sync::Arc;
 
 use clap::{Args, CommandFactory, Parser, Subcommand};
 
-use noted::error::{Result, io_error, rejected, unavailable};
-use noted::tools::{DeleteArgs, EditArgs, MoveArgs, ReadArgs, SearchNotesArgs, WriteArgs};
+use noted_core::error::{Result, io_error, rejected, unavailable};
+use noted_core::tools::{DeleteArgs, EditArgs, MoveArgs, ReadArgs, SearchNotesArgs, WriteArgs};
 use noted_server::serve::{Bind, HttpConfig, StdioConfig};
 #[cfg(unix)]
 use noted_server::socket::{SocketBind, SocketEnv};
@@ -31,7 +31,7 @@ use admin::{KeyCmd, UserCmd};
 use auth::AuthCmd;
 use dispatch::{LogCmd, TaskCmd};
 
-fn error_output(error: &noted::error::NotedError) -> String {
+fn error_output(error: &noted_core::error::NotedError) -> String {
     format!("error: {error}")
 }
 
@@ -66,9 +66,9 @@ fn start() -> Result<ExitCode> {
 
 #[derive(Parser)]
 #[command(
-    name = noted::APP_NAME,
+    name = noted_core::APP_NAME,
     about = "A tree of .md notes as a CLI, MCP server, and HTTP API",
-    version = noted::APP_VERSION
+    version = noted_core::APP_VERSION
 )]
 struct Cli {
     #[command(flatten)]

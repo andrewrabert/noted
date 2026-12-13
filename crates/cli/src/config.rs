@@ -1,11 +1,11 @@
 use std::path::{Path, PathBuf};
 
-use noted::error::{Result, rejected};
-use noted::store::NotedDir;
-use noted::types::Source;
-use noted::{Endpoint, HttpUrl, PolicyArgs, PolicyFragment};
 use noted_client::credentials::{CredentialStore, CredentialStoreConfig, SecretStorage};
 use noted_client::{Backend, BackendArgs, Transport};
+use noted_core::error::{Result, rejected};
+use noted_core::store::NotedDir;
+use noted_core::types::Source;
+use noted_core::{Endpoint, HttpUrl, PolicyArgs, PolicyFragment};
 use noted_server::serve::ServedConfig;
 
 use crate::args::EntryFlags;
@@ -16,7 +16,7 @@ const ENV_FILE_NAME: &str = "noted.env";
 /// The dotenv file discovered at or above the working directory.
 const DISCOVERED_ENV_FILE_NAME: &str = ".notedenv";
 /// The subdirectory of the config dir that holds the hosts file.
-const CONFIG_SUBDIR: &str = noted::APP_NAME;
+const CONFIG_SUBDIR: &str = noted_core::APP_NAME;
 /// `<config_dir>/noted/hosts.json`, the hosts file default.
 const HOSTS_FILE_NAME: &str = "hosts.json";
 
@@ -211,7 +211,7 @@ impl Config {
                     &self.credential_store()?,
                 )
                 .await?
-                .map(|held| noted::Bearer::new(held.expose()));
+                .map(|held| noted_core::Bearer::new(held.expose()));
                 Ok(ServedConfig::Relay {
                     endpoint,
                     bearer,

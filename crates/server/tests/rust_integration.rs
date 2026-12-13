@@ -6,8 +6,8 @@ use common::{dp, found, grep, note, read, rp, write};
 
 use axum::http::{Request, StatusCode};
 use http_body_util::BodyExt;
-use noted::tasks::{TaskChange, TaskDue, TaskNote, TaskQuery, TaskState, TaskTitle};
-use noted::{NotedRoot, TaskPath, TextPath};
+use noted_core::tasks::{TaskChange, TaskDue, TaskNote, TaskQuery, TaskState, TaskTitle};
+use noted_core::{NotedRoot, TaskPath, TextPath};
 use serde_json::{Value, json};
 use tower::ServiceExt;
 
@@ -47,7 +47,7 @@ fn ts(s: &str) -> TaskState {
     s.parse().unwrap()
 }
 
-async fn create(root: &NotedRoot, task: &str, dir: &str) -> noted::Result<TaskNote> {
+async fn create(root: &NotedRoot, task: &str, dir: &str) -> noted_core::Result<TaskNote> {
     root.task_create(&tt(task), &dp(dir), TaskDue::none(), &"".into())
         .await
 }
@@ -66,7 +66,7 @@ async fn advance(
     reference: &str,
     state: &str,
     notes: Option<&str>,
-) -> noted::Result<TaskNote> {
+) -> noted_core::Result<TaskNote> {
     root.task_update(
         &tr(reference),
         &TaskChange {
@@ -93,8 +93,8 @@ async fn write_roundtrip_and_path_escape() {
     let root = cores(&dir);
     write(&root, &note("/sub/new.md", "hello")).await.unwrap();
     assert_eq!(read(&root, "/sub/new.md").await.unwrap(), "hello");
-    assert!(noted::NotePath::new("../escape.md").is_err());
-    assert!(noted::NotePath::new("/../../etc/passwd").is_err());
+    assert!(noted_core::NotePath::new("../escape.md").is_err());
+    assert!(noted_core::NotePath::new("/../../etc/passwd").is_err());
 }
 
 #[tokio::test]
@@ -110,7 +110,7 @@ async fn log_is_immutable_and_recoverable_delete() {
     assert!(rel.starts_with("/@20"), "{rel}");
     let record = format!("{rel}/.log.md");
     assert!(
-        noted::NotePath::new(&record).is_err(),
+        noted_core::NotePath::new(&record).is_err(),
         "a log entry record is not a note path"
     );
     assert!(
@@ -183,7 +183,7 @@ async fn task_lifecycle_numbering_and_states() {
 async fn task_path_validation_and_escape() {
     let dir = fixture_dir();
     let root = cores(&dir);
-    assert!(noted::NotePath::new("../escape").is_err());
+    assert!(noted_core::NotePath::new("../escape").is_err());
     assert!(create(&root, "x", "any name").await.is_ok());
 }
 
@@ -193,7 +193,7 @@ async fn write_and_edit_refused_under_tasks() {
     let root = cores(&dir);
     create(&root, "t", "grp").await.unwrap();
     assert!(
-        noted::NotePath::new("/grp/.tasks/1/.task.md").is_err(),
+        noted_core::NotePath::new("/grp/.tasks/1/.task.md").is_err(),
         "a task record is not a note path"
     );
     assert!(
@@ -246,7 +246,7 @@ async fn mcp_initialize_list_and_call() {
     let app = common::open_app(&dir);
 
     let init = mcp_post(&app, &init_msg()).await;
-    assert_eq!(init["result"]["serverInfo"]["name"], noted::APP_NAME);
+    assert_eq!(init["result"]["serverInfo"]["name"], noted_core::APP_NAME);
     assert!(
         init["result"]["instructions"]
             .as_str()
@@ -310,7 +310,7 @@ async fn mcp_initialize_list_and_call() {
 async fn mcp_read_only_hides_and_refuses_mutators() {
     let dir = fixture_dir();
     let policy =
-        r#"{"access":{"read":true,"write":false}}"#.parse::<noted::PolicyFragment>().unwrap();
+        r#"{"access":{"read":true,"write":false}}"#.parse::<noted_core::PolicyFragment>().unwrap();
     let app = noted_server::http::build_app(noted_server::http::Served::origin(
         common::policed_root(&dir, policy),
         noted_server::auth::AuthState::open(),

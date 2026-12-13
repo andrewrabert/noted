@@ -1,8 +1,8 @@
 mod common;
 
 use common::{backend, confined_backend, dp, fixture_dir, note, root, write};
-use noted::tools::Tools as _;
-use noted::{Note as _, NotedRoot};
+use noted_core::tools::Tools as _;
+use noted_core::{Note as _, NotedRoot};
 use serde_json::{Value, json};
 
 const JUNE: &str = "/@2026-06-15T08:30:00.000000-07:00";

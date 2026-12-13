@@ -31,7 +31,7 @@ pub(crate) fn view(auth: &Auth) -> Element<'_, Message> {
             let submit =
                 button(text("Sign in")).on_press_maybe((!busy).then_some(Message::LoginSubmitted));
             let mut card = column![
-                text(noted::APP_NAME).size(24),
+                text(noted_core::APP_NAME).size(24),
                 username,
                 password,
                 crate::browser::submit(submit, !busy)
@@ -42,7 +42,7 @@ pub(crate) fn view(auth: &Auth) -> Element<'_, Message> {
             card
         }
         _ => column![
-            text(noted::APP_NAME).size(24),
+            text(noted_core::APP_NAME).size(24),
             button(text("Sign in")).on_press(Message::SignInPressed),
         ],
     };

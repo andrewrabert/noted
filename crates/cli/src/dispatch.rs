@@ -4,16 +4,16 @@ use anstyle::{AnsiColor, Style};
 use clap::{Args, Subcommand};
 use serde_json::{Value, json};
 
-use noted::error::Result;
-use noted::search::{Hit, SearchMode};
-use noted::tasks::{TaskNote, TaskState};
-use noted::tools::{
+use noted_core::error::Result;
+use noted_core::search::{Hit, SearchMode};
+use noted_core::tasks::{TaskNote, TaskState};
+use noted_core::tools::{
     CreateTaskArgs, DeleteArgs, EditArgs, GetLogArgs, GetTasksArgs, LogArgs, MoveArgs,
     MoveTaskArgs, ReadArgs, SearchLogArgs, SearchNotesArgs, SearchTasksArgs, Tools, UpdateTaskArgs,
     WriteArgs,
 };
-use noted::util::slice_lines;
-use noted::{LogNote, NotePath};
+use noted_core::util::slice_lines;
+use noted_core::{LogNote, NotePath};
 
 use crate::config::Config;
 

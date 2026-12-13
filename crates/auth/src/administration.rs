@@ -3,8 +3,8 @@ use std::sync::Arc;
 use crate::authority::{Mint, Minter};
 use crate::service::{AuthService, MintSummary, UserSummary};
 use crate::types::{Owner, Password, Username};
-use noted::PolicyFragment;
-use noted::error::{Result, rejected};
+use noted_core::PolicyFragment;
+use noted_core::error::{Result, rejected};
 
 #[derive(Clone, Debug)]
 pub enum AdminCommand {

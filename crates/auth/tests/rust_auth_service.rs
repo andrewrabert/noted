@@ -1,11 +1,11 @@
 use std::sync::Arc;
 
-use noted::PolicyFragment;
 use noted_auth::Db;
 use noted_auth::authority::{Mint, Minter, OriginAuthority, Verifier};
 use noted_auth::credential::Macaroon;
 use noted_auth::service::{AuthService, PREFIX_MAC, PREFIX_REF, sha256_hex};
 use noted_auth::types::{ClientId, CredentialPresentation, Owner};
+use noted_core::PolicyFragment;
 
 fn held(text: &str) -> PolicyFragment {
     text.parse().unwrap()

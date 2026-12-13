@@ -1,6 +1,6 @@
 use std::io::Write;
 
-use noted::error::{Result, rejected, unavailable};
+use noted_core::error::{Result, rejected, unavailable};
 
 /// Reads a password from stdin, prompting on stderr.
 pub(crate) async fn password() -> Result<String> {

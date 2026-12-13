@@ -1,8 +1,8 @@
-use noted::error::{Result, rejected};
-use noted::{Bearer, Endpoint, PolicyFragment};
 use noted_auth::credential::{Caveat, Macaroon};
 use noted_client::authclient::Session;
 use noted_client::credentials::CredentialStore;
+use noted_core::error::{Result, rejected};
+use noted_core::{Bearer, Endpoint, PolicyFragment};
 
 /// The credential this invocation holds: `NOTED_TOKEN`, else the stored login
 /// of an http(s) endpoint. A token that is not a macaroon is refused, naming

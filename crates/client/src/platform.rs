@@ -1,4 +1,4 @@
-use noted::HttpUrl;
+use noted_core::HttpUrl;
 
 #[cfg(not(target_arch = "wasm32"))]
 pub(crate) type Router = axum::Router;

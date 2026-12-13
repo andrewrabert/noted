@@ -21,10 +21,10 @@ pub trait Host {
     fn entry(&self) -> Entry;
 
     /// The token under the key `noted.token`.
-    fn stored_token(&self) -> Option<noted::Bearer>;
+    fn stored_token(&self) -> Option<noted_core::Bearer>;
 
     /// `Some` writes the token, `None` removes it.
-    fn set_token(&self, token: Option<&noted::Bearer>);
+    fn set_token(&self, token: Option<&noted_core::Bearer>);
 
     /// The verifier and state one navigation away from being needed.
     fn stash(&self, verifier: &str, state: &str);

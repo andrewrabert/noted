@@ -1,7 +1,7 @@
 use serde::{Deserialize, Serialize};
 
-use noted::error::{Result, rejected};
-use noted::newtype::{secret_newtype, str_newtype, str_newtype_validated};
+use noted_core::error::{Result, rejected};
+use noted_core::newtype::{secret_newtype, str_newtype, str_newtype_validated};
 
 fn valid_charset(s: &str) -> bool {
     let mut chars = s.chars();
@@ -131,7 +131,7 @@ impl std::fmt::Display for Owner {
 }
 
 impl std::str::FromStr for Owner {
-    type Err = noted::error::NotedError;
+    type Err = noted_core::error::NotedError;
     fn from_str(s: &str) -> Result<Owner> {
         if let Some(name) = s.strip_prefix("user:") {
             return Owner::user(name);
@@ -144,7 +144,7 @@ impl std::str::FromStr for Owner {
 }
 
 impl TryFrom<String> for Owner {
-    type Error = noted::error::NotedError;
+    type Error = noted_core::error::NotedError;
     fn try_from(s: String) -> Result<Owner> {
         s.parse()
     }

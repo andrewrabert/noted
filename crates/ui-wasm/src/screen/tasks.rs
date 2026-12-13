@@ -2,7 +2,7 @@ use crate::browser::input as text_input;
 use iced::widget::{button, column, pick_list, row, scrollable, table, text};
 use iced::{Element, Fill, Widget};
 
-use noted::tasks::{TaskNote, TaskState};
+use noted_core::tasks::{TaskNote, TaskState};
 
 use crate::{Editor, Message, State, editor, labeled_input};
 

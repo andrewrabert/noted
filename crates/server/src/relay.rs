@@ -7,9 +7,9 @@ use axum::{Json, http::HeaderValue};
 use serde_json::json;
 use tokio::io::{AsyncBufReadExt, AsyncWriteExt, BufReader};
 
-use noted::error::{NotedError, Result, io_error};
-use noted::{Bearer, Endpoint, PolicyFragment};
 use noted_client::{Transport, Upstream};
+use noted_core::error::{NotedError, Result, io_error};
+use noted_core::{Bearer, Endpoint, PolicyFragment};
 
 use crate::serve::{Bound, ListenerEndpoint};
 
@@ -240,7 +240,7 @@ mod tests {
         )
         .unwrap();
 
-        let error = relay.self_error(noted::error::rejected("forward failed"));
+        let error = relay.self_error(noted_core::error::rejected("forward failed"));
         assert_eq!(
             error.to_string(),
             format!("{}: forward failed", bound.endpoint())
@@ -257,7 +257,7 @@ mod tests {
         )
         .unwrap();
 
-        let error = relay.self_error(noted::error::rejected("forward failed"));
+        let error = relay.self_error(noted_core::error::rejected("forward failed"));
         assert_eq!(error.to_string(), "forward failed");
     }
 

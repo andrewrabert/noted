@@ -1,11 +1,11 @@
 mod common;
 
 use common::{backend, confined_backend, fixture_dir, note, notes_root, read, root, write};
-use noted::tasks::{
+use noted_core::tasks::{
     TaskChange, TaskDue, TaskNote, TaskQuery, TaskState, TaskTitle, parse_task_file,
 };
-use noted::tools::Tools as _;
-use noted::{DirPath, NotePath, NotedRoot, TaskPath};
+use noted_core::tools::Tools as _;
+use noted_core::{DirPath, NotePath, NotedRoot, TaskPath};
 
 // the on-disk directory of task `n` under the directory `under` ('' = top)
 fn task_dir(dir: &tempfile::TempDir, under: &str, n: u64) -> std::path::PathBuf {
@@ -44,7 +44,12 @@ fn ts(s: &str) -> TaskState {
     s.parse().unwrap()
 }
 
-async fn create(root: &NotedRoot, task: &str, dir: &str, notes: &str) -> noted::Result<TaskNote> {
+async fn create(
+    root: &NotedRoot,
+    task: &str,
+    dir: &str,
+    notes: &str,
+) -> noted_core::Result<TaskNote> {
     root.task_create(&tt(task), &dp(dir), TaskDue::none(), &notes.into())
         .await
 }
@@ -53,7 +58,7 @@ async fn get(
     root: &NotedRoot,
     prefix: &str,
     include_completed: bool,
-) -> noted::Result<Vec<TaskNote>> {
+) -> noted_core::Result<Vec<TaskNote>> {
     root.task_get(&TaskQuery {
         prefix: dp(prefix),
         include_completed,
@@ -78,7 +83,7 @@ async fn advance(
     reference: &str,
     state: &str,
     notes: Option<&str>,
-) -> noted::Result<TaskNote> {
+) -> noted_core::Result<TaskNote> {
     root.task_update(
         &tr(reference),
         &TaskChange {
@@ -406,7 +411,7 @@ async fn update_missing_and_non_task_record() {
         advance(&root, "nope/#1", "started", None)
             .await
             .unwrap_err(),
-        noted::NotedError::NotFound
+        noted_core::NotedError::NotFound
     ));
 
     create(&root, "real", "/", "").await.unwrap();
@@ -476,7 +481,7 @@ async fn move_same_directory_into_itself_and_missing_refused() {
         root.task_move(&tr("ghost/#1"), &dp("dev"))
             .await
             .unwrap_err(),
-        noted::NotedError::NotFound
+        noted_core::NotedError::NotFound
     ));
 }
 
@@ -494,7 +499,7 @@ async fn task_records_are_managed() {
         );
     }
     assert!(
-        noted::TextPath::try_from(np("/#1")).is_err(),
+        noted_core::TextPath::try_from(np("/#1")).is_err(),
         "a task is not a text note"
     );
     write(&root, &note("/#1/plan.md", "a note inside"))
@@ -752,7 +757,7 @@ async fn due_set_at_create_kept_unless_passed() {
 #[derive(clap::Parser)]
 struct UpdateCli {
     #[command(flatten)]
-    args: noted::tools::UpdateTaskArgs,
+    args: noted_core::tools::UpdateTaskArgs,
 }
 
 // the UpdateTask call the CLI sends for `update dev/#1 <flags>`

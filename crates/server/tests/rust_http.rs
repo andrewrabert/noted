@@ -1,7 +1,7 @@
 mod common;
 
 use axum::http::StatusCode;
-use noted::PolicyFragment;
+use noted_core::PolicyFragment;
 use serde_json::json;
 
 use common::{json_body, post_json, post_mcp, post_mcp_at};
@@ -247,7 +247,7 @@ async fn a_read_only_key_lists_its_task_directory_but_never_writes_it() {
         .task_create(
             &"seed".parse().unwrap(),
             &common::dp("dev"),
-            noted::tasks::TaskDue::none(),
+            noted_core::tasks::TaskDue::none(),
             &"".into(),
         )
         .await
@@ -382,7 +382,7 @@ async fn mcp_initialize_returns_server_info() {
     assert_eq!(s, StatusCode::OK);
     assert_eq!(
         json_body(&b)["result"]["serverInfo"]["name"],
-        noted::APP_NAME
+        noted_core::APP_NAME
     );
 }
 

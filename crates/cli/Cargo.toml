@@ -22,18 +22,15 @@ noted-core = { workspace = true }
 noted-picker = { workspace = true }
 noted-server = { workspace = true }
 anstyle = "1"
-chrono = { workspace = true }
 clap = { workspace = true }
 crossterm = "0.29"
 etcetera = "0.11"
 notify = "9"
 dotenvy = "0.15"
-serde = { workspace = true }
 serde_json = { workspace = true }
 shell-words = "1"
 tempfile = { workspace = true }
 tokio = { version = "1", features = ["macros", "process", "rt-multi-thread", "sync"] }
-tracing = { workspace = true }
 tracing-appender = "0.2"
 tracing-subscriber = { version = "0.3", features = ["env-filter"] }
 which = "8"

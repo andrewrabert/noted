@@ -4,9 +4,9 @@ use crate::types::{
     OAuthAccessToken, OAuthTokenType, Password, RedirectUri, RefreshToken, RequestedScope,
     SubmittedRedirectUri,
 };
-use noted::error::{Result, rejected};
-use noted::types::UnixEpochSeconds;
-use noted::util::random_token;
+use noted_core::error::{Result, rejected};
+use noted_core::types::UnixEpochSeconds;
+use noted_core::util::random_token;
 
 mod engine;
 mod issuer;
@@ -116,11 +116,10 @@ impl OAuthClient {
         })
     }
 
-    /// The server-known public client; its id is `noted::oauth::WEB_CLIENT_ID`,
-    /// never random.
+    /// The server-known public client; its id is `noted_core::oauth::WEB_CLIENT_ID`, never random.
     pub fn built_in(request: RegisterOAuthClient) -> Result<OAuthClient> {
         Ok(OAuthClient {
-            client_id: ClientId::new(noted::oauth::WEB_CLIENT_ID),
+            client_id: ClientId::new(noted_core::oauth::WEB_CLIENT_ID),
             redirect_uris: request.redirect_uris,
             issued_at: UnixEpochSeconds::now()?,
         })

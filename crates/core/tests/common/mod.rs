@@ -2,12 +2,12 @@
 
 use std::path::{Path as StdPath, PathBuf};
 
-use noted::note::{Condition, TextNote};
-use noted::search::{Hit, SearchMode, SearchQuery};
-use noted::store::NotedDir;
-use noted::types::Source;
-use noted::{DirPath, NotePath, TextPath};
-use noted::{NotedRoot, PolicyFragment};
+use noted_core::note::{Condition, TextNote};
+use noted_core::search::{Hit, SearchMode, SearchQuery};
+use noted_core::store::NotedDir;
+use noted_core::types::Source;
+use noted_core::{DirPath, NotePath, TextPath};
+use noted_core::{NotedRoot, PolicyFragment};
 
 pub fn rp(s: &str) -> NotePath {
     NotePath::new(s).unwrap()
@@ -21,13 +21,13 @@ pub fn note(rel: &str, content: &str) -> TextNote {
     TextNote::new(TextPath::try_from(rp(rel)).unwrap(), content)
 }
 
-pub async fn read(root: &NotedRoot, rel: &str) -> noted::Result<String> {
+pub async fn read(root: &NotedRoot, rel: &str) -> noted_core::Result<String> {
     root.note_read(&TextPath::try_from(rp(rel)).unwrap())
         .await
         .map(|n| n.body().as_str().to_string())
 }
 
-pub async fn write(root: &NotedRoot, note: &TextNote) -> noted::Result<()> {
+pub async fn write(root: &NotedRoot, note: &TextNote) -> noted_core::Result<()> {
     root.note_write(note, Condition::Always).await
 }
 
@@ -39,11 +39,11 @@ pub fn query(pattern: &str, mode: SearchMode) -> SearchQuery {
     SearchQuery::new(pattern.parse().unwrap(), mode)
 }
 
-pub async fn grep(root: &NotedRoot, pattern: &str) -> noted::Result<Vec<Hit<TextPath>>> {
+pub async fn grep(root: &NotedRoot, pattern: &str) -> noted_core::Result<Vec<Hit<TextPath>>> {
     root.note_search(&query(pattern, SearchMode::Line)).await
 }
 
-pub async fn found(root: &NotedRoot, pattern: &str) -> noted::Result<Vec<String>> {
+pub async fn found(root: &NotedRoot, pattern: &str) -> noted_core::Result<Vec<String>> {
     Ok(root
         .note_search(&query(pattern, SearchMode::Path))
         .await?

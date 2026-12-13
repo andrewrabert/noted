@@ -1,10 +1,10 @@
 use std::sync::Arc;
 
-use noted::PolicyFragment;
 use noted_auth::administration::{AdminCommand, AdminOutcome, Administration};
 use noted_auth::authority::OriginAuthority;
 use noted_auth::types::{Password, Username};
 use noted_auth::{AuthService, Db};
+use noted_core::PolicyFragment;
 
 fn fixture() -> (tempfile::TempDir, Administration) {
     let dir = tempfile::tempdir().unwrap();

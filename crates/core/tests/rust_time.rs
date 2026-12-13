@@ -1,4 +1,4 @@
-use noted::types::Timestamp;
+use noted_core::types::Timestamp;
 
 fn ts(s: &str) -> Timestamp {
     s.parse().unwrap()

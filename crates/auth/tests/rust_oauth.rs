@@ -26,10 +26,10 @@ fn registered_clients_receive_identity_issuance_and_valid_redirects() {
         RedirectUri::new("https://client.example/callback").unwrap(),
         RedirectUri::new("http://127.0.0.1:8080/return").unwrap(),
     ];
-    let before = noted::types::UnixEpochSeconds::now().unwrap();
+    let before = noted_core::types::UnixEpochSeconds::now().unwrap();
     let client =
         OAuthClient::registered(RegisterOAuthClient::new(redirects.clone()).unwrap()).unwrap();
-    let after = noted::types::UnixEpochSeconds::now().unwrap();
+    let after = noted_core::types::UnixEpochSeconds::now().unwrap();
 
     assert!(!client.client_id().as_str().is_empty());
     assert!(client.issued_at() >= before);

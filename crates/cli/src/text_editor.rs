@@ -5,7 +5,7 @@
 use std::path::{Path, PathBuf};
 use std::process::Stdio;
 
-use noted::error::{Result, io_error, rejected, unavailable};
+use noted_core::error::{Result, io_error, rejected, unavailable};
 
 use crate::config::EditorPreference;
 

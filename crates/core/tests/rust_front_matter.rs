@@ -1,5 +1,5 @@
-use noted::front_matter::{FrontMatter, split_front};
-use noted::types::Timestamp;
+use noted_core::front_matter::{FrontMatter, split_front};
+use noted_core::types::Timestamp;
 
 #[test]
 fn a_repeated_key_is_refused() {

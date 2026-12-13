@@ -9,10 +9,10 @@ use crate::password::hash_password;
 use crate::types::{
     ClientId, Fingerprint, Owner, Password, PasswordHash, RefreshToken, SecretHash, Username,
 };
-use noted::PolicyFragment;
-use noted::error::{Result, rejected};
-use noted::types::UnixEpochSeconds;
-use noted::util::random_token;
+use noted_core::PolicyFragment;
+use noted_core::error::{Result, rejected};
+use noted_core::types::UnixEpochSeconds;
+use noted_core::util::random_token;
 
 pub const PREFIX_REF: &str = "noted_ref_";
 pub const PREFIX_MAC: &str = "noted_mac_";

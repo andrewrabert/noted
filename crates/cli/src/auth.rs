@@ -3,8 +3,8 @@ use std::process::ExitCode;
 use clap::{Args, Subcommand};
 use serde_json::json;
 
-use noted::error::Result;
 use noted_client::authclient::{self, Ask, Granted, Session};
+use noted_core::error::Result;
 
 use crate::args::EntryFlags;
 use crate::config::Config;

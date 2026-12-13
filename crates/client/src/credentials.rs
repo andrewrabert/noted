@@ -3,10 +3,10 @@ use std::path::PathBuf;
 
 use serde::{Deserialize, Serialize};
 
-use noted::error::{Result, io_error, json_error, unavailable};
-use noted::util::atomic_write;
-use noted::{Bearer, HttpUrl};
 use noted_auth::types::{ClientId, RefreshToken};
+use noted_core::error::{Result, io_error, json_error, unavailable};
+use noted_core::util::atomic_write;
+use noted_core::{Bearer, HttpUrl};
 
 #[derive(Clone, Debug)]
 pub struct Credential {
@@ -51,19 +51,19 @@ impl SecretBackend for Keyring {
         "keyring"
     }
     fn get(&self, url: &str) -> Result<Option<String>> {
-        match keyring::Entry::new(noted::APP_NAME, url).and_then(|e| e.get_password()) {
+        match keyring::Entry::new(noted_core::APP_NAME, url).and_then(|e| e.get_password()) {
             Ok(v) => Ok(Some(v)),
             Err(keyring::Error::NoEntry) => Ok(None),
             Err(e) => Err(unavailable(format!("keyring: {e}"))),
         }
     }
     fn set(&self, url: &str, blob: &str) -> Result<()> {
-        keyring::Entry::new(noted::APP_NAME, url)
+        keyring::Entry::new(noted_core::APP_NAME, url)
             .and_then(|e| e.set_password(blob))
             .map_err(|e| unavailable(format!("keyring: {e}")))
     }
     fn remove(&self, url: &str) -> Result<()> {
-        match keyring::Entry::new(noted::APP_NAME, url).and_then(|e| e.delete_credential()) {
+        match keyring::Entry::new(noted_core::APP_NAME, url).and_then(|e| e.delete_credential()) {
             Ok(()) | Err(keyring::Error::NoEntry) => Ok(()),
             Err(e) => Err(unavailable(format!("keyring: {e}"))),
         }
@@ -227,7 +227,7 @@ fn secrets_path(hosts_path: &std::path::Path) -> PathBuf {
 }
 
 fn keyring_available() -> bool {
-    match keyring::Entry::new(noted::APP_NAME, "__probe__") {
+    match keyring::Entry::new(noted_core::APP_NAME, "__probe__") {
         Ok(e) => !matches!(
             e.get_password(),
             Err(keyring::Error::PlatformFailure(_)) | Err(keyring::Error::NoStorageAccess(_))

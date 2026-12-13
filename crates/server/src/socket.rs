@@ -2,7 +2,7 @@ use std::os::unix::ffi::OsStrExt;
 use std::os::unix::fs::{DirBuilderExt, FileTypeExt, MetadataExt, OpenOptionsExt, PermissionsExt};
 use std::path::{Path, PathBuf};
 
-use noted::error::{Result, io_error, rejected, unavailable};
+use noted_core::error::{Result, io_error, rejected, unavailable};
 use rand::RngExt;
 
 const LOCK_ATTEMPTS: u8 = 8;
@@ -10,7 +10,7 @@ const PICK_ATTEMPTS: u8 = 8;
 const PICK_NAME_LEN: usize = 8;
 const PICK_ALPHABET: &[u8] = b"abcdefghijklmnopqrstuvwxyz0123456789";
 const PICK_SUFFIX: &str = ".sock";
-const BASE_DIR_NAME: &str = noted::APP_NAME;
+const BASE_DIR_NAME: &str = noted_core::APP_NAME;
 const BASE_DIR_MODE: u32 = 0o700;
 const PICKED_SOCKET_MODE: u32 = 0o600;
 const FALLBACK_ROOT: &str = "/tmp";

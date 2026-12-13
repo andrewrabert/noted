@@ -9,15 +9,15 @@ use rmcp::model::{
 use rmcp::service::{RequestContext, RoleServer};
 use rmcp::{ServerHandler, tool, tool_handler, tool_router};
 
-use noted::search::{Hit, SearchMode};
-use noted::tools::{
+use noted_auth::Verified;
+use noted_core::search::{Hit, SearchMode};
+use noted_core::tools::{
     CreateTaskArgs, DeleteArgs, EditArgs, GetLogArgs, GetTasksArgs, LogArgs, MoveArgs,
     MoveTaskArgs, ReadArgs, SearchLogArgs, SearchNotesArgs, SearchTasksArgs, Tools, UpdateTaskArgs,
     WriteArgs,
 };
-use noted::util::slice_lines;
-use noted::{NotePath, NotedError, NotedRoot, PolicyFragment};
-use noted_auth::Verified;
+use noted_core::util::slice_lines;
+use noted_core::{NotePath, NotedError, NotedRoot, PolicyFragment};
 
 const D_SEARCH_NOTES: &str = "Find notes by regular expression. 'pattern' is smart-case by default (case-insensitive unless it contains an uppercase letter; use '(?i)'/'(?-i)' to force) and defaults to '.' (matches everything, i.e. lists). 'mode' picks the result: 'any' (default) returns files matching by contents or path; 'line' returns 'path:lineno:text' matches ('--' between files) with 'context' surrounding lines; 'file' returns files whose contents match; 'path' returns files whose path matches. 'fixed' matches the pattern literally instead of as a regex. 'glob' restricts which paths are searched: a bare name scopes to that subtree/file, a '!'-prefixed entry excludes (repeatable). 'sort' orders the result: 'path' (default) is path order — at each level tasks by number, then log entries by instant, then names case-insensitively; 'modified' puts the most recently modified note first. Notes kept inside a task or log entry (e.g. 'dev/#2/plan.md') are searched like any other; the tasks and entries themselves are not — use SearchTasks and SearchLog for those.";
 const D_SEARCH_LOG: &str = "Find log entries by regular expression. Searches entry records and nothing else — notes kept inside an entry are not searched here; results come back newest entry first, one entry path per line (e.g. '/dev/@2026-08-03T09:15:30.123456-07:00'). 'pattern', 'mode', 'context' and 'fixed' work as in SearchNotes, except 'mode' defaults to 'line'. 'prefix' narrows to a subtree — a directory such as 'dev', or a task or entry path to search the entries scoped inside it — and defaults to the whole tree. 'since', 'until' and 'limit' bound which entries are considered, exactly as in GetLog. There is no 'glob' — the prefix is the only narrowing.";
@@ -59,7 +59,7 @@ impl McpContext {
             .unwrap_or_default()
     }
 
-    fn confined(&self, context: &RequestContext<RoleServer>) -> noted::Result<NotedRoot> {
+    fn confined(&self, context: &RequestContext<RoleServer>) -> noted_core::Result<NotedRoot> {
         self.root
             .with_authority(self.caller(context).fragments())?
             .with_authority(&self.query_policy(context))
@@ -223,7 +223,10 @@ impl McpContext {
 impl ServerHandler for McpContext {
     fn get_info(&self) -> ServerConfig {
         InitializeResult::new(ServerCapabilities::builder().enable_tools().build())
-            .with_server_info(Implementation::new(noted::APP_NAME, noted::APP_VERSION))
+            .with_server_info(Implementation::new(
+                noted_core::APP_NAME,
+                noted_core::APP_VERSION,
+            ))
             .with_instructions(self.root.instructions())
     }
 }

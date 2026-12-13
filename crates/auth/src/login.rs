@@ -3,7 +3,7 @@ use std::sync::Arc;
 use crate::password::{verify_dummy, verify_password};
 use crate::service::AuthService;
 use crate::types::{LoginName, Password, Username};
-use noted::error::Result;
+use noted_core::error::Result;
 
 pub struct LoginAttempt {
     pub name: LoginName,

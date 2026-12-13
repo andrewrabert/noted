@@ -1,10 +1,10 @@
 use clap::{Args, Subcommand};
-use noted::error::{Result, rejected};
 use noted_auth::administration::{AdminCommand, AdminOutcome};
 use noted_auth::service::MintSummary;
 use noted_auth::types::{Password, Username};
 use noted_client::admin::AdminConnection;
 use noted_client::authclient::Granted;
+use noted_core::error::{Result, rejected};
 
 use crate::args::{AuthPaths, EntryFlags};
 use crate::config::Config;
@@ -116,7 +116,7 @@ enum PreparedAdminCommand {
     },
     ReplaceUserPolicy {
         username: String,
-        policy: noted::PolicyFragment,
+        policy: noted_core::PolicyFragment,
     },
     ListUsers,
     GetUser {
@@ -126,7 +126,7 @@ enum PreparedAdminCommand {
         username: String,
     },
     CreateKey {
-        policy: noted::PolicyFragment,
+        policy: noted_core::PolicyFragment,
     },
     ListKeys,
 }
@@ -298,7 +298,7 @@ pub(crate) async fn run_key(cmd: KeyCmd, config: &Config) -> Result<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use noted::PolicyFragment;
+    use noted_core::PolicyFragment;
 
     const INVALID_USERNAME: &str = "invalid username";
 
@@ -340,7 +340,7 @@ mod tests {
         username_commands()
     }
 
-    fn output(error: &noted::error::NotedError) -> String {
+    fn output(error: &noted_core::error::NotedError) -> String {
         crate::error_output(error)
     }
 

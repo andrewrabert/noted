@@ -12,9 +12,9 @@ use axum::{
 use serde_json::{Value, json};
 
 use crate::auth::AuthState;
-use noted::error::Result;
 use noted_auth::service::AuthService;
 use noted_auth::types::{AuthorizationTransactionId, LoginName, Password, RedirectUri};
+use noted_core::error::Result;
 
 use crate::auth::run_blocking;
 pub(crate) mod presentation;
@@ -286,7 +286,7 @@ async fn login_get(State(state): State<AuthState>, RawQuery(raw): RawQuery) -> R
         }
         noted_auth::oauth::AuthorizationStatus::Unknown => (
             StatusCode::BAD_REQUEST,
-            noted::NotedError::UnknownTxn.message().into_owned(),
+            noted_core::NotedError::UnknownTxn.message().into_owned(),
         )
             .into_response(),
     }

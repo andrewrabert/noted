@@ -11,10 +11,10 @@ use serde::{Deserialize, Deserializer, Serialize, Serializer, de::Error as _};
 
 use crate::service::PREFIX_MAC;
 use crate::types::{Fingerprint, Owner};
-use noted::PolicyFragment;
-use noted::error::{Result, rejected};
-use noted::newtype::str_newtype;
-use noted::util::random_token;
+use noted_core::PolicyFragment;
+use noted_core::error::{Result, rejected};
+use noted_core::newtype::str_newtype;
+use noted_core::util::random_token;
 
 const KEY_BYTES: usize = 32;
 const MACAROON_ID_BYTES: usize = 16;
@@ -66,7 +66,7 @@ impl Display for Caveat {
 }
 
 impl FromStr for Caveat {
-    type Err = noted::error::NotedError;
+    type Err = noted_core::error::NotedError;
 
     fn from_str(s: &str) -> Result<Caveat> {
         let (key, value) = s
@@ -88,7 +88,7 @@ impl From<Caveat> for String {
 }
 
 impl TryFrom<String> for Caveat {
-    type Error = noted::error::NotedError;
+    type Error = noted_core::error::NotedError;
 
     fn try_from(value: String) -> Result<Caveat> {
         value.parse()

@@ -4,10 +4,10 @@ mod common;
 
 use std::path::{Path, PathBuf};
 
-use noted::tools::ReadArgs;
-use noted::tools::Tools as _;
-use noted::{Bearer, Endpoint, PolicyFragment};
 use noted_client::{Backend, BackendArgs, Transport};
+use noted_core::tools::ReadArgs;
+use noted_core::tools::Tools as _;
+use noted_core::{Bearer, Endpoint, PolicyFragment};
 use noted_server::serve::{Bind, HttpConfig, ServedConfig, serve_http};
 use noted_server::socket::{
     SocketBind, SocketEnv, bind_unix_socket, lock_path, socket_base_dir, socket_root, staging_dir,
@@ -53,9 +53,9 @@ async fn a_bound_unix_listener_endpoint_names_the_absolute_placed_socket() {
         served: ServedConfig::Relay {
             endpoint: upstream,
             bearer: Some(Bearer::new("carried-verbatim")),
-            policy: noted::PolicyArgs {
+            policy: noted_core::PolicyArgs {
                 policy: Some("not json".to_string()),
-                ..noted::PolicyArgs::default()
+                ..noted_core::PolicyArgs::default()
             },
             transport: Transport::Router(axum::Router::new()),
         },
@@ -81,7 +81,7 @@ async fn tools_round_trip_over_a_unix_socket() {
     let dir = common::fixture_dir();
     let (sock, token) = serve(&dir).await;
     let backend = dialing(&sock, &token);
-    let args = ReadArgs::new(noted::TextPath::try_from(common::rp("/Inbox.md")).unwrap());
+    let args = ReadArgs::new(noted_core::TextPath::try_from(common::rp("/Inbox.md")).unwrap());
     let note = backend.read_note(args).await.unwrap();
     assert!(note.body().as_str().contains("follow up with Dana"));
 }
@@ -91,7 +91,7 @@ async fn an_unknown_bearer_is_refused_over_the_socket() {
     let dir = common::fixture_dir();
     let (sock, _token) = serve(&dir).await;
     let backend = dialing(&sock, "not-a-token");
-    let args = ReadArgs::new(noted::TextPath::try_from(common::rp("/Inbox.md")).unwrap());
+    let args = ReadArgs::new(noted_core::TextPath::try_from(common::rp("/Inbox.md")).unwrap());
     let err = backend.read_note(args).await.unwrap_err();
     assert!(err.is_rejection(), "{err}");
 }
@@ -284,7 +284,7 @@ async fn a_picked_socket_lands_under_the_runtime_dir() {
     let (_listener, guard) = spec.bind().unwrap();
     assert_eq!(
         guard.path().parent().unwrap(),
-        dir.path().join(noted::APP_NAME)
+        dir.path().join(noted_core::APP_NAME)
     );
     assert!(guard.path().exists());
 }
@@ -318,7 +318,7 @@ async fn a_picked_socket_is_bound_at_0600_and_unlinked_with_its_lock() {
     drop(listener);
     assert!(!path.exists());
     assert!(!lock.exists());
-    assert!(dir.path().join(noted::APP_NAME).is_dir());
+    assert!(dir.path().join(noted_core::APP_NAME).is_dir());
 }
 
 #[tokio::test]
@@ -384,7 +384,7 @@ async fn a_created_base_directory_is_exactly_0700_and_reusable() {
 async fn a_base_directory_at_the_wrong_mode_is_refused_and_kept() {
     use std::os::unix::fs::PermissionsExt;
     let dir = tempfile::tempdir().unwrap();
-    let base = dir.path().join(noted::APP_NAME);
+    let base = dir.path().join(noted_core::APP_NAME);
     std::fs::create_dir(&base).unwrap();
     std::fs::set_permissions(&base, std::fs::Permissions::from_mode(0o770)).unwrap();
 
@@ -398,7 +398,7 @@ async fn a_base_directory_at_the_wrong_mode_is_refused_and_kept() {
 #[tokio::test]
 async fn a_base_directory_that_is_not_a_directory_is_refused_and_kept() {
     let dir = tempfile::tempdir().unwrap();
-    let base = dir.path().join(noted::APP_NAME);
+    let base = dir.path().join(noted_core::APP_NAME);
     std::fs::write(&base, b"payload").unwrap();
 
     let err = socket_base_dir(&env_at(Some(dir.path()), None)).unwrap_err();
@@ -417,11 +417,11 @@ async fn a_base_directory_under_a_root_that_denies_mkdir_is_refused() {
     let err = socket_base_dir(&env_at(Some(&root), None)).unwrap_err();
     assert!(
         err.message()
-            .contains(&root.join(noted::APP_NAME).display().to_string()),
+            .contains(&root.join(noted_core::APP_NAME).display().to_string()),
         "{err}"
     );
     std::fs::set_permissions(&root, std::fs::Permissions::from_mode(0o700)).unwrap();
-    assert!(!root.join(noted::APP_NAME).exists());
+    assert!(!root.join(noted_core::APP_NAME).exists());
 }
 
 #[test]

@@ -7,12 +7,12 @@ use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
 
 use super::{Reply, Upstream};
-use noted::error::{NotedError, Result, rejected, unavailable};
-use noted::httpurl::HttpUrl;
-use noted::types::Bearer;
+use noted_core::error::{NotedError, Result, rejected, unavailable};
+use noted_core::httpurl::HttpUrl;
+use noted_core::types::Bearer;
 
 /// The built-in public client every noted server knows.
-pub use noted::oauth::WEB_CLIENT_ID;
+pub use noted_core::oauth::WEB_CLIENT_ID;
 
 pub struct Tokens {
     pub access: Bearer,

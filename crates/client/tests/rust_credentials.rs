@@ -1,9 +1,9 @@
 #![cfg(feature = "desktop")]
 
-use noted::Bearer;
-use noted::HttpUrl;
 use noted_auth::types::{ClientId, RefreshToken};
 use noted_client::credentials::{Credential, CredentialStore};
+use noted_core::Bearer;
+use noted_core::HttpUrl;
 
 fn store(dir: &tempfile::TempDir) -> CredentialStore {
     CredentialStore::open_plaintext_at(dir.path().join("hosts.json"))

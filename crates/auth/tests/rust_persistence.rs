@@ -1,6 +1,5 @@
 use std::sync::Arc;
 
-use noted::PolicyFragment;
 use noted_auth::authority::{Mint, Minter, OriginAuthority, Verified};
 use noted_auth::oauth::{
     AuthorizationRequest, BeginAuthorizationOutcome, OAuthProtocol, RegisterOAuthClient,
@@ -10,6 +9,7 @@ use noted_auth::types::{
     SubmittedRedirectUri, Username,
 };
 use noted_auth::{AuthService, Db};
+use noted_core::PolicyFragment;
 use redb::{Database, ReadableDatabase, ReadableTable, ReadableTableMetadata, TableDefinition};
 
 const USERS: TableDefinition<&str, &[u8]> = TableDefinition::new("users");

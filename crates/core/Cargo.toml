@@ -8,9 +8,6 @@ repository.workspace = true
 readme.workspace = true
 publish = false
 
-[lib]
-name = "noted"
-
 [build-dependencies]
 vergen-gix = { workspace = true }
 

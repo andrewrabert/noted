@@ -1,8 +1,8 @@
 mod common;
 
 use common::{fixture_dir, note, read, root, rp, write};
-use noted::TextPath;
-use noted::note::{Etag, TextNote};
+use noted_core::TextPath;
+use noted_core::note::{Etag, TextNote};
 
 #[test]
 fn same_content_yields_same_etag() {

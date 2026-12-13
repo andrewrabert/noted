@@ -8,13 +8,13 @@ use axum::{
     response::{IntoResponse, Response},
     routing::post,
 };
-use noted::PolicyFragment;
 use noted_auth::authority::{
     Denial, Mint, Minted, Minter, OpenAuthority, OriginAuthority, Verified, Verifier,
 };
+use noted_core::PolicyFragment;
 use serde_json::{Value, json};
 
-pub(crate) async fn run_blocking<F, T>(operation: F) -> noted::error::Result<T>
+pub(crate) async fn run_blocking<F, T>(operation: F) -> noted_core::error::Result<T>
 where
     F: FnOnce() -> T + Send + 'static,
     T: Send + 'static,
@@ -22,7 +22,7 @@ where
     tokio::task::spawn_blocking(operation)
         .await
         .map_err(|error| {
-            noted::error::unavailable(format!("blocking authentication task failed: {error}"))
+            noted_core::error::unavailable(format!("blocking authentication task failed: {error}"))
         })
 }
 
@@ -38,7 +38,7 @@ impl AuthState {
     pub async fn origin(
         service: Arc<noted_auth::AuthService>,
         oauth: Option<Arc<crate::oauth::OAuthProvider>>,
-    ) -> noted::error::Result<AuthState> {
+    ) -> noted_core::error::Result<AuthState> {
         let authority = run_blocking(move || Arc::new(OriginAuthority::new(service))).await?;
         Ok(AuthState {
             verifier: authority.clone(),
@@ -68,8 +68,8 @@ impl AuthState {
 
     pub(crate) fn relay_self_error(
         &self,
-        error: noted::error::NotedError,
-    ) -> noted::error::NotedError {
+        error: noted_core::error::NotedError,
+    ) -> noted_core::error::NotedError {
         match &self.relay {
             Some(relay) => relay.self_error(error),
             None => error,
@@ -137,7 +137,7 @@ fn minter(state: &AuthState) -> Result<Arc<dyn Minter>, Box<Response>> {
         .ok_or_else(|| Box::new(StatusCode::NOT_FOUND.into_response()))
 }
 
-fn operation_error(state: &AuthState, error: noted::error::NotedError) -> Response {
+fn operation_error(state: &AuthState, error: noted_core::error::NotedError) -> Response {
     let error = state.relay_self_error(error);
     let status = if error.is_rejection() {
         StatusCode::BAD_REQUEST
@@ -200,7 +200,7 @@ mod tests {
         let relay = Arc::new(
             crate::relay::Relay::open(
                 None,
-                noted::PolicyFragment::default(),
+                noted_core::PolicyFragment::default(),
                 "http://upstream.test/internal".parse().unwrap(),
                 &bound,
                 Transport::Router(axum::Router::new()),
@@ -210,7 +210,7 @@ mod tests {
         (bound, AuthState::relay(relay))
     }
 
-    async fn blocking_error() -> noted::error::NotedError {
+    async fn blocking_error() -> noted_core::error::NotedError {
         run_blocking(|| panic!("authentication task failed"))
             .await
             .unwrap_err()
@@ -251,7 +251,7 @@ mod tests {
     #[tokio::test]
     async fn relay_mint_domain_failure_keeps_its_class_detail_and_listener_endpoint() {
         let (bound, state) = relay_state().await;
-        let response = operation_error(&state, noted::error::rejected("mint refused"));
+        let response = operation_error(&state, noted_core::error::rejected("mint refused"));
 
         assert_eq!(response.status(), StatusCode::BAD_REQUEST);
         let body = axum::body::to_bytes(response.into_body(), usize::MAX)

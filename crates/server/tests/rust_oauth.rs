@@ -5,11 +5,11 @@ use std::sync::Arc;
 use axum::Router;
 use axum::http::{HeaderMap, StatusCode};
 use base64::Engine;
-use noted::PolicyFragment;
 use noted_auth::authority::{OriginAuthority, Verifier};
 use noted_auth::password::{hash_password, verify_password};
 use noted_auth::types::ClientId;
 use noted_auth::{AuthService, Db};
+use noted_core::PolicyFragment;
 use noted_server::auth::AuthState;
 use noted_server::http::{Served, build_app};
 use noted_server::oauth::OAuthProvider;
@@ -877,7 +877,7 @@ async fn the_built_in_web_client_exchanges_a_code_for_a_token() {
 async fn a_backend_submits_a_transaction_and_exchanges_the_code_it_answers() {
     let dir = common::fixture_dir();
     let (app, _) = build(&dir, &[("ann", UserSpec::new("pw"))]).await;
-    let verifier = noted::util::random_token(48);
+    let verifier = noted_core::util::random_token(48);
     let challenge = noted_client::oauth::code_challenge(&verifier);
     let redirect = format!("{PUBLIC}/");
     let uri = format!(
@@ -908,7 +908,7 @@ async fn a_backend_submits_a_transaction_and_exchanges_the_code_it_answers() {
 
     assert!(matches!(
         backend.submit_txn("nope", "ann", "pw").await,
-        Err(noted::NotedError::UnknownTxn)
+        Err(noted_core::NotedError::UnknownTxn)
     ));
 }
 
@@ -924,7 +924,7 @@ async fn a_tool_call_without_a_bearer_reaches_the_backend_as_unauthorized() {
     .unwrap();
     let args = serde_json::from_value(json!({"pattern": ".", "mode": "path"})).unwrap();
     assert!(matches!(
-        noted::tools::Tools::search_notes(&backend, args).await,
-        Err(noted::NotedError::Unauthorized)
+        noted_core::tools::Tools::search_notes(&backend, args).await,
+        Err(noted_core::NotedError::Unauthorized)
     ));
 }

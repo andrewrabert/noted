@@ -1,11 +1,11 @@
 use std::path::Path;
 use std::sync::Arc;
 
-use noted::error::{Result, rejected, unavailable};
 use noted_auth::Db;
 use noted_auth::administration::{AdminCommand, AdminOutcome, Administration, UserDetails};
 use noted_auth::authority::{Minted, OriginAuthority};
 use noted_auth::service::AuthService;
+use noted_core::error::{Result, rejected, unavailable};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 #[cfg(unix)]
@@ -26,7 +26,7 @@ enum AdminRequest {
     },
     UserSetPolicy {
         name: String,
-        policy: noted::PolicyFragment,
+        policy: noted_core::PolicyFragment,
     },
     UserList,
     UserGet {
@@ -36,7 +36,7 @@ enum AdminRequest {
         name: String,
     },
     KeyCreate {
-        policy: noted::PolicyFragment,
+        policy: noted_core::PolicyFragment,
     },
     KeyList,
 }

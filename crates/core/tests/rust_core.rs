@@ -3,10 +3,10 @@ mod common;
 use common::{
     backend, dp, fixture_dir, found, grep, note, notes_root, query, read, root, rp, write,
 };
-use noted::TextPath;
-use noted::note::{Condition, Etag, Note};
-use noted::search::{CaseMode, SearchMode};
-use noted::util::{atomic_write, slice_lines};
+use noted_core::TextPath;
+use noted_core::note::{Condition, Etag, Note};
+use noted_core::search::{CaseMode, SearchMode};
+use noted_core::util::{atomic_write, slice_lines};
 use serde_json::json;
 
 #[tokio::test]
@@ -15,7 +15,7 @@ async fn read_edge_cases() {
     let root = root(&dir);
     assert!(matches!(
         read(&root, "/nope.md").await.unwrap_err(),
-        noted::NotedError::NotFound
+        noted_core::NotedError::NotFound
     ));
 
     std::fs::write(notes_root(&dir).join("bad.md"), [0xff, 0xfe, 0x00]).unwrap();
@@ -53,13 +53,13 @@ async fn a_log_entry_record_is_unreachable_through_the_note_tools() {
         "/@2026-07-01T09:00:00.000000-07:00/.log.md",
     ] {
         assert!(
-            noted::NotePath::new(record).is_err(),
+            noted_core::NotePath::new(record).is_err(),
             "a log entry record is not a note path: {record}"
         );
     }
     assert!(
-        noted::TextPath::try_from(
-            noted::NotePath::new("/@2026-07-01T09:00:00.000000-07:00").unwrap()
+        noted_core::TextPath::try_from(
+            noted_core::NotePath::new("/@2026-07-01T09:00:00.000000-07:00").unwrap()
         )
         .is_err(),
         "a log entry is not a text note"
@@ -117,7 +117,9 @@ async fn log_note_writes_one_file_with_front_matter() {
 #[tokio::test]
 async fn log_note_records_no_source_when_the_caller_has_none() {
     let dir = fixture_dir();
-    let root = noted::NotedRoot::open(noted::store::NotedDir::new(notes_root(&dir)), None).unwrap();
+    let root =
+        noted_core::NotedRoot::open(noted_core::store::NotedDir::new(notes_root(&dir)), None)
+            .unwrap();
     let logged = root
         .log_note(&dp("/"), &"anonymous\n".into())
         .await
@@ -162,7 +164,7 @@ async fn delete_moves_to_trash_and_uniquifies() {
         root.note_delete(&TextPath::try_from(rp("/ghost.md")).unwrap())
             .await
             .unwrap_err(),
-        noted::NotedError::NotFound
+        noted_core::NotedError::NotFound
     ));
 }
 
@@ -189,7 +191,7 @@ async fn move_semantics() {
         )
         .await
         .unwrap_err(),
-        noted::NotedError::Conflict
+        noted_core::NotedError::Conflict
     ));
     root.note_move(
         &TextPath::try_from(rp("/Inbox2.md")).unwrap(),
@@ -208,7 +210,7 @@ async fn move_semantics() {
         )
         .await
         .unwrap_err(),
-        noted::NotedError::NotFound
+        noted_core::NotedError::NotFound
     ));
     assert!(
         root.note_move(
@@ -238,7 +240,7 @@ async fn note_search_skips_task_and_entry_records() {
     root.task_create(
         &"reserved from notes".parse().unwrap(),
         &Default::default(),
-        noted::tasks::TaskDue::none(),
+        noted_core::tasks::TaskDue::none(),
         &"UNIQUETASKBODY\n".into(),
     )
     .await
@@ -276,7 +278,7 @@ async fn search_orders_paths_case_insensitively() {
 
     for mode in ["path", "file"] {
         let pattern = if mode == "path" { "." } else { "needle" };
-        let hits = noted::tools::Tools::search_notes(
+        let hits = noted_core::tools::Tools::search_notes(
             &bknd,
             serde_json::from_value(json!({"pattern": pattern, "mode": mode})).unwrap(),
         )
@@ -306,9 +308,9 @@ async fn search_pattern_and_glob_edges() {
     let dir = fixture_dir();
     let root = root(&dir);
 
-    assert!("".parse::<noted::search::SearchPattern>().is_err());
-    assert!("/abs".parse::<noted::search::GlobPattern>().is_err());
-    assert!("../up".parse::<noted::search::GlobPattern>().is_err());
+    assert!("".parse::<noted_core::search::SearchPattern>().is_err());
+    assert!("/abs".parse::<noted_core::search::GlobPattern>().is_err());
+    assert!("../up".parse::<noted_core::search::GlobPattern>().is_err());
 
     assert!(grep(&root, "NOSUCHTOKEN_ZZZ").await.unwrap().is_empty());
 
@@ -341,7 +343,7 @@ async fn search_feature_flags() {
     let root = root(&dir);
 
     std::fs::write(notes_root(&dir).join("lit.md"), "a.b\naxb\n").unwrap();
-    let lines = |hits: &[noted::search::Hit<noted::TextPath>]| -> usize {
+    let lines = |hits: &[noted_core::search::Hit<noted_core::TextPath>]| -> usize {
         hits.iter()
             .filter(|h| h.path == TextPath::try_from(rp("/lit.md")).unwrap())
             .map(|h| h.lines.len())
@@ -418,7 +420,7 @@ async fn matching_condition_is_a_compare_and_swap() {
         .note_write(&stale, Condition::Matching(original.etag()))
         .await
         .unwrap_err();
-    assert!(matches!(err, noted::error::NotedError::Conflict));
+    assert!(matches!(err, noted_core::error::NotedError::Conflict));
     assert_eq!(read(&root, "/cw.md").await.unwrap(), "two");
 
     root.note_write(
@@ -442,7 +444,7 @@ async fn create_and_replace_conditions() {
         root.note_write(&note("/m.md", "again"), Condition::Missing)
             .await
             .unwrap_err(),
-        noted::error::NotedError::Conflict
+        noted_core::error::NotedError::Conflict
     ));
 
     root.note_write(&note("/m.md", "edited"), Condition::Exists)
@@ -452,7 +454,7 @@ async fn create_and_replace_conditions() {
         root.note_write(&note("/absent.md", "x"), Condition::Exists)
             .await
             .unwrap_err(),
-        noted::error::NotedError::NotFound
+        noted_core::error::NotedError::NotFound
     ));
 }
 
@@ -480,7 +482,7 @@ async fn edit_replaces_and_refuses_ambiguity() {
     assert!(
         root.note_edit(
             &TextPath::try_from(rp("/e.md")).unwrap(),
-            &noted::note::Edit::new("one", "1", false)
+            &noted_core::note::Edit::new("one", "1", false)
         )
         .await
         .unwrap_err()
@@ -490,7 +492,7 @@ async fn edit_replaces_and_refuses_ambiguity() {
     assert!(
         root.note_edit(
             &TextPath::try_from(rp("/e.md")).unwrap(),
-            &noted::note::Edit::new("zzz", "1", false)
+            &noted_core::note::Edit::new("zzz", "1", false)
         )
         .await
         .unwrap_err()
@@ -499,7 +501,7 @@ async fn edit_replaces_and_refuses_ambiguity() {
     );
     root.note_edit(
         &TextPath::try_from(rp("/e.md")).unwrap(),
-        &noted::note::Edit::new("one", "1", true),
+        &noted_core::note::Edit::new("one", "1", true),
     )
     .await
     .unwrap();
@@ -546,7 +548,8 @@ async fn search_sorted_by_modified_lists_newest_first() {
     stamp(&dir, "sortb.md", "sortable\n", 2_000);
     stamp(&dir, "sortc.md", "sortable\n", 3_000);
 
-    let recent = query("sortable", SearchMode::File).order(noted::search::SearchOrder::Modified);
+    let recent =
+        query("sortable", SearchMode::File).order(noted_core::search::SearchOrder::Modified);
     let paths: Vec<String> = root
         .note_search(&recent)
         .await

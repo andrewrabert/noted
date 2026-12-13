@@ -4,9 +4,9 @@ use crossterm::event::{Event, KeyCode, KeyEvent, KeyEventKind, KeyModifiers};
 use crossterm::style::{Attribute, Print, SetAttribute};
 use crossterm::terminal::{Clear, ClearType, EnterAlternateScreen, LeaveAlternateScreen};
 use crossterm::{cursor, event, execute, queue, terminal};
-use picker::{Action, Key, PickerState};
+use noted_picker::{Action, Key, PickerState};
 
-use noted::error::{Result, io_error, unavailable};
+use noted_core::error::{Result, io_error, unavailable};
 
 pub enum Pick {
     Chosen(String),

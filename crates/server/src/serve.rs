@@ -12,12 +12,12 @@ use crate::http::Served;
 use crate::mcp::context;
 use crate::oauth::OAuthProvider;
 use crate::relay::Relay;
-use noted::error::{Result, rejected, unavailable};
-use noted::store::NotedDir;
-use noted::types::Source;
-use noted::{Bearer, Endpoint, NotedRoot, PolicyArgs, PolicyFragment};
 use noted_auth::AuthService;
 use noted_client::Transport;
+use noted_core::error::{Result, rejected, unavailable};
+use noted_core::store::NotedDir;
+use noted_core::types::Source;
+use noted_core::{Bearer, Endpoint, NotedRoot, PolicyArgs, PolicyFragment};
 
 /// What a served process stands on: its own notes tree, or another server.
 pub enum ServedConfig {
@@ -126,8 +126,8 @@ fn stdio_relay(
 
 pub(crate) fn listener_endpoint_error(
     endpoint: &ListenerEndpoint,
-    error: noted::error::NotedError,
-) -> noted::error::NotedError {
+    error: noted_core::error::NotedError,
+) -> noted_core::error::NotedError {
     let message = format!("{endpoint}: {}", error.message());
     if error.is_rejection() {
         rejected(message)
@@ -301,8 +301,8 @@ pub async fn serve_http(cfg: HttpConfig) -> Result<()> {
     };
 
     tracing::info!(
-        name = noted::APP_NAME,
-        version = noted::APP_VERSION,
+        name = noted_core::APP_NAME,
+        version = noted_core::APP_VERSION,
         endpoint = %bound.endpoint(),
         auth = auth.is_some(),
         oauth = oauth.is_some(),

@@ -1,9 +1,9 @@
-use noted::error::rejected;
-use noted::search::{Hit, SearchMode, SearchOrder};
-use noted::tasks::{TaskDue, TaskNote, TaskState};
-use noted::tools::{Tools, UpdateTaskArgs};
-use noted::{LogNote, LogPath, NotePath, TaskPath, TextNote, TextPath, Trashed};
 use noted_client::{Backend, BackendArgs, Transport};
+use noted_core::error::rejected;
+use noted_core::search::{Hit, SearchMode, SearchOrder};
+use noted_core::tasks::{TaskDue, TaskNote, TaskState};
+use noted_core::tools::{Tools, UpdateTaskArgs};
+use noted_core::{LogNote, LogPath, NotePath, TaskPath, TextNote, TextPath, Trashed};
 use serde_json::json;
 
 fn pattern_or_all(pattern: &str) -> String {
@@ -15,7 +15,7 @@ fn pattern_or_all(pattern: &str) -> String {
 }
 
 pub async fn search_notes(
-    backend: noted::Result<Backend>,
+    backend: noted_core::Result<Backend>,
     pattern: String,
     mode: SearchMode,
     sort: SearchOrder,
@@ -36,7 +36,7 @@ pub async fn search_notes(
 /// An empty bound is omitted rather than sent: the tool reads a missing bound as
 /// unbounded and an empty string as a malformed instant.
 pub async fn search_log(
-    backend: noted::Result<Backend>,
+    backend: noted_core::Result<Backend>,
     pattern: String,
     since: String,
     until: String,
@@ -59,7 +59,7 @@ pub async fn search_log(
 }
 
 pub async fn search_tasks(
-    backend: noted::Result<Backend>,
+    backend: noted_core::Result<Backend>,
     pattern: String,
     prefix: String,
     include_completed: bool,
@@ -78,7 +78,7 @@ pub async fn search_tasks(
 }
 
 pub async fn get_log(
-    backend: noted::Result<Backend>,
+    backend: noted_core::Result<Backend>,
     since: String,
     until: String,
     limit: i64,
@@ -98,7 +98,7 @@ pub async fn get_log(
 }
 
 pub async fn read_note(
-    backend: noted::Result<Backend>,
+    backend: noted_core::Result<Backend>,
     path: String,
 ) -> Result<TextNote, ApiError> {
     async move {
@@ -111,7 +111,7 @@ pub async fn read_note(
 }
 
 pub async fn write_note(
-    backend: noted::Result<Backend>,
+    backend: noted_core::Result<Backend>,
     path: String,
     content: String,
 ) -> Result<(), ApiError> {
@@ -125,7 +125,7 @@ pub async fn write_note(
 }
 
 pub async fn edit_note(
-    backend: noted::Result<Backend>,
+    backend: noted_core::Result<Backend>,
     path: String,
     old_string: String,
     new_string: String,
@@ -146,7 +146,7 @@ pub async fn edit_note(
 }
 
 pub async fn move_note(
-    backend: noted::Result<Backend>,
+    backend: noted_core::Result<Backend>,
     path: String,
     dest: String,
     overwrite: bool,
@@ -165,7 +165,7 @@ pub async fn move_note(
 }
 
 pub async fn delete_note(
-    backend: noted::Result<Backend>,
+    backend: noted_core::Result<Backend>,
     path: String,
 ) -> Result<Trashed, ApiError> {
     async move {
@@ -177,7 +177,10 @@ pub async fn delete_note(
     .map_err(ApiError::of)
 }
 
-pub async fn log_note(backend: noted::Result<Backend>, body: String) -> Result<LogNote, ApiError> {
+pub async fn log_note(
+    backend: noted_core::Result<Backend>,
+    body: String,
+) -> Result<LogNote, ApiError> {
     async move {
         let args =
             serde_json::from_value(json!({ "body": body })).map_err(|e| rejected(e.to_string()))?;
@@ -188,7 +191,7 @@ pub async fn log_note(backend: noted::Result<Backend>, body: String) -> Result<L
 }
 
 pub async fn create_task(
-    backend: noted::Result<Backend>,
+    backend: noted_core::Result<Backend>,
     task: String,
     dir: String,
     notes: String,
@@ -209,7 +212,7 @@ pub async fn create_task(
 }
 
 pub async fn get_tasks(
-    backend: noted::Result<Backend>,
+    backend: noted_core::Result<Backend>,
     prefix: String,
     include_completed: bool,
 ) -> Result<Vec<TaskNote>, ApiError> {
@@ -226,7 +229,7 @@ pub async fn get_tasks(
 }
 
 pub async fn update_task(
-    backend: noted::Result<Backend>,
+    backend: noted_core::Result<Backend>,
     path: String,
     state: Option<TaskState>,
     due: Option<TaskDue>,
@@ -246,7 +249,7 @@ pub async fn update_task(
 }
 
 pub async fn move_task(
-    backend: noted::Result<Backend>,
+    backend: noted_core::Result<Backend>,
     path: String,
     dest: String,
 ) -> Result<TaskNote, ApiError> {
@@ -269,11 +272,11 @@ pub enum ApiError {
 }
 
 impl ApiError {
-    pub fn of(error: noted::NotedError) -> ApiError {
+    pub fn of(error: noted_core::NotedError) -> ApiError {
         match error {
-            noted::NotedError::Unauthorized => ApiError::Unauthorized,
-            noted::NotedError::InvalidCredentials => ApiError::InvalidCredentials,
-            noted::NotedError::UnknownTxn => ApiError::UnknownTxn,
+            noted_core::NotedError::Unauthorized => ApiError::Unauthorized,
+            noted_core::NotedError::InvalidCredentials => ApiError::InvalidCredentials,
+            noted_core::NotedError::UnknownTxn => ApiError::UnknownTxn,
             other => ApiError::Failed(other.message().into_owned()),
         }
     }
@@ -281,18 +284,18 @@ impl ApiError {
     /// The sentence the status bar or the overlay shows.
     pub fn message(&self) -> String {
         match self {
-            ApiError::Unauthorized => noted::NotedError::Unauthorized.message().into_owned(),
-            ApiError::InvalidCredentials => {
-                noted::NotedError::InvalidCredentials.message().into_owned()
-            }
-            ApiError::UnknownTxn => noted::NotedError::UnknownTxn.message().into_owned(),
+            ApiError::Unauthorized => noted_core::NotedError::Unauthorized.message().into_owned(),
+            ApiError::InvalidCredentials => noted_core::NotedError::InvalidCredentials
+                .message()
+                .into_owned(),
+            ApiError::UnknownTxn => noted_core::NotedError::UnknownTxn.message().into_owned(),
             ApiError::Failed(message) => message.clone(),
         }
     }
 }
 
 /// The same construction whether or not a token exists yet.
-pub fn remote(endpoint: String, bearer: Option<noted::Bearer>) -> noted::Result<Backend> {
+pub fn remote(endpoint: String, bearer: Option<noted_core::Bearer>) -> noted_core::Result<Backend> {
     Backend::new(BackendArgs::Remote {
         endpoint: endpoint.parse()?,
         bearer,

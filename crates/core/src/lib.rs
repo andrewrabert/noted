@@ -41,7 +41,7 @@ pub use tasks::TaskNote;
 pub use timerange::{TimeRange, TimeRangeBound};
 pub use types::Bearer;
 
-pub const SKIPPED: &str = "noted::skipped";
+pub const SKIPPED: &str = "noted_core::skipped";
 
-pub const APP_NAME: &str = env!("CARGO_CRATE_NAME");
+pub const APP_NAME: &str = "noted";
 pub const APP_VERSION: &str = concat!(env!("CARGO_PKG_VERSION"), env!("VERSION_SUFFIX"));

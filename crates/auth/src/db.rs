@@ -7,8 +7,8 @@ use serde::{Deserialize, Serialize};
 use crate::credential::{KeyRecord, MacaroonId};
 use crate::oauth::{OAuthClient, RegisterOAuthClient};
 use crate::types::{ClientId, Fingerprint, Owner, PasswordHash, RedirectUri, SecretHash, Username};
-use noted::error::{NotedError, Result, db_error, json_error, rejected};
-use noted::types::UnixEpochSeconds;
+use noted_core::error::{NotedError, Result, db_error, json_error, rejected};
+use noted_core::types::UnixEpochSeconds;
 
 const USERS: TableDefinition<&str, &[u8]> = TableDefinition::new("users");
 const REFRESH: TableDefinition<&str, &[u8]> = TableDefinition::new("refresh");
@@ -35,7 +35,7 @@ fn decode<T: for<'de> Deserialize<'de>>(bytes: &[u8]) -> Result<T> {
 #[derive(Clone, Serialize, Deserialize)]
 pub struct UserRecord {
     pub password_hash: PasswordHash,
-    pub policy: noted::PolicyFragment,
+    pub policy: noted_core::PolicyFragment,
     pub created_at: UnixEpochSeconds,
 }
 
@@ -50,7 +50,7 @@ pub struct RefreshRecord {
 #[derive(Clone, Serialize, Deserialize)]
 pub struct MintRecord {
     pub owner: Owner,
-    pub policy: noted::PolicyFragment,
+    pub policy: noted_core::PolicyFragment,
     pub fingerprint: Fingerprint,
     pub created_at: UnixEpochSeconds,
 }

@@ -2,7 +2,7 @@ use std::collections::BTreeMap;
 use std::fmt;
 use std::path::{Path, PathBuf};
 
-use noted::error::{Result, rejected};
+use noted_core::error::{Result, rejected};
 
 /// Every setting the CLI resolves, whatever layer carries it.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]

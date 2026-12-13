@@ -8,8 +8,5 @@ repository.workspace = true
 readme.workspace = true
 publish = false
 
-[lib]
-name = "picker"
-
 [dependencies]
 nucleo-matcher = "0.3"

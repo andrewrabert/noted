@@ -6,11 +6,11 @@ use tokio::net::TcpListener;
 
 use crate::credentials::{Credential, CredentialStore};
 use crate::{Transport, Upstream};
-use noted::error::{Result, io_error, json_error, rejected, unavailable};
-use noted::util::random_token;
-use noted::{Bearer, HttpUrl, PolicyFragment};
 use noted_auth::credential::{Macaroon, MacaroonId};
 use noted_auth::types::{ClientId, Fingerprint, RefreshToken};
+use noted_core::error::{Result, io_error, json_error, rejected, unavailable};
+use noted_core::util::random_token;
+use noted_core::{Bearer, HttpUrl, PolicyFragment};
 
 pub async fn login(url: &HttpUrl) -> Result<Credential> {
     let listener = TcpListener::bind("127.0.0.1:0")

@@ -1,8 +1,8 @@
-use noted::Bearer;
-use noted::TextNote;
-use noted::error::NotedError;
-use noted::tools::Tools as _;
 use noted_client::{Backend, BackendArgs, Transport};
+use noted_core::Bearer;
+use noted_core::TextNote;
+use noted_core::error::NotedError;
+use noted_core::tools::Tools as _;
 use serde_json::json;
 
 fn dialing(router: axum::Router, token: Option<&str>) -> Backend {
@@ -82,21 +82,22 @@ async fn local_backend_invokes_core_tools_and_enforces_policy() {
     std::fs::write(dir.path().join("a.md"), "hello\n").unwrap();
     let local = |policy| {
         Backend::new(BackendArgs::Local {
-            dir: noted::NotedDir::new(dir.path().to_path_buf()),
+            dir: noted_core::NotedDir::new(dir.path().to_path_buf()),
             source: None,
             policy,
         })
         .unwrap()
     };
-    let backend = local(noted::PolicyArgs::default());
+    let backend = local(noted_core::PolicyArgs::default());
     let root =
-        noted::NotedRoot::open(noted::NotedDir::new(dir.path().to_path_buf()), None).unwrap();
+        noted_core::NotedRoot::open(noted_core::NotedDir::new(dir.path().to_path_buf()), None)
+            .unwrap();
     let args = || serde_json::from_value(json!({"path": "a.md"})).unwrap();
     assert_eq!(
         serde_json::to_value(backend.read_note(args()).await.unwrap()).unwrap(),
         serde_json::to_value(root.read_note(args()).await.unwrap()).unwrap(),
     );
-    let confined = local(noted::PolicyArgs {
+    let confined = local(noted_core::PolicyArgs {
         policy: Some(r#"{"access":{"read":false,"write":false}}"#.to_string()),
         ..Default::default()
     });

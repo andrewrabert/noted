@@ -1,6 +1,6 @@
 use std::path::{Path, PathBuf};
 
-use noted::error::{Result, io_error, rejected};
+use noted_core::error::{Result, io_error, rejected};
 use tracing_subscriber::EnvFilter;
 
 /// Flushes the file writer when dropped; the prologue owns it for the life of
@@ -13,7 +13,7 @@ pub fn init(filter: &str, file: Option<&Path>, serving: bool) -> Result<LogGuard
     let mut env_filter = EnvFilter::try_new(filter)
         .map_err(|_| rejected(format!("invalid log filter: {filter} (--log-level)")))?;
     if !serving {
-        let silenced = format!("{}=off", noted::SKIPPED)
+        let silenced = format!("{}=off", noted_core::SKIPPED)
             .parse()
             .map_err(|_| rejected("invalid built-in log directive"))?;
         env_filter = env_filter.add_directive(silenced);

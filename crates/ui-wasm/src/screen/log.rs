@@ -2,7 +2,7 @@ use crate::browser::input as text_input;
 use iced::widget::{button, column, container, row, scrollable, text};
 use iced::{Element, Fill, Widget};
 
-use noted::LogNote;
+use noted_core::LogNote;
 
 use crate::{Editor, Message, State, editor};
 

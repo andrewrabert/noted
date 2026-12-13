@@ -23,10 +23,10 @@ use crate::relay::{Relay, RelayError};
 use axum::extract::FromRequest;
 use axum::extract::rejection::JsonRejection;
 use futures_util::Stream;
-use noted::error::{NotedError, json_error};
-use noted::tools::{Tool, Tools, WatchArgs};
-use noted::{APP_NAME, NoteWatch, NotedRoot, PolicyFragment};
 use noted_auth::{Denial, Verified};
+use noted_core::error::{NotedError, json_error};
+use noted_core::tools::{Tool, Tools, WatchArgs};
+use noted_core::{APP_NAME, NoteWatch, NotedRoot, PolicyFragment};
 use url::form_urlencoded;
 
 const MODULE: &str = include_str!(concat!(env!("OUT_DIR"), "/noted_ui.module.js"));
@@ -544,7 +544,9 @@ fn accept(headers: &HeaderMap) -> Option<&str> {
 
 /// The policy the request asks to be held to, outermost first. No `policy=`
 /// is an empty ask, which narrows nothing.
-fn query_policy(request: &axum::extract::Request) -> noted::error::Result<Vec<PolicyFragment>> {
+fn query_policy(
+    request: &axum::extract::Request,
+) -> noted_core::error::Result<Vec<PolicyFragment>> {
     form_urlencoded::parse(request.uri().query().unwrap_or_default().as_bytes())
         .filter(|(key, _)| key == "policy")
         .map(|(_, value)| value.parse())
@@ -624,7 +626,7 @@ fn denial_response(denial: &Denial, state: &AppState) -> Response {
     }
 }
 
-async fn call_tool(root: &NotedRoot, tool: Tool) -> noted::Result<Value> {
+async fn call_tool(root: &NotedRoot, tool: Tool) -> noted_core::Result<Value> {
     let value = match tool {
         Tool::SearchNotes(args) => serde_json::to_value(root.search_notes(args).await?),
         Tool::SearchLog(args) => serde_json::to_value(root.search_log(args).await?),

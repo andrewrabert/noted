@@ -23,8 +23,8 @@ use super::{
 use crate::login::{LoginAttempt, LoginAuthenticator, LoginOutcome};
 use crate::service::AuthService;
 use crate::types::AuthorizationTransactionId;
-use noted::error::{Result, rejected};
-use noted::util::random_token;
+use noted_core::error::{Result, rejected};
+use noted_core::util::random_token;
 
 pub(super) const MAX_TRANSACTIONS: usize = 1024;
 pub(super) const DEFAULT_SCOPE: &str = "notes";
@@ -76,7 +76,7 @@ pub(super) fn open(
     let mut registrar = ClientMap::new();
     register(&mut registrar, &OAuthClient::built_in(web_client)?);
     for client in clients {
-        if client.client_id().as_str() == noted::oauth::WEB_CLIENT_ID {
+        if client.client_id().as_str() == noted_core::oauth::WEB_CLIENT_ID {
             continue;
         }
         register(&mut registrar, &client);
@@ -452,7 +452,7 @@ pub(super) fn authorize_login(
     }
 }
 
-pub(super) fn lock_error() -> noted::error::NotedError {
+pub(super) fn lock_error() -> noted_core::error::NotedError {
     rejected("OAuth protocol state lock poisoned")
 }
 
@@ -482,7 +482,9 @@ mod tests {
         let protocol = OAuthProtocol::open(service, web_client()).unwrap();
         let request = AuthorizationRequest::new(
             Some(AuthorizationResponseType::Code),
-            Some(crate::types::ClientId::new(noted::oauth::WEB_CLIENT_ID)),
+            Some(crate::types::ClientId::new(
+                noted_core::oauth::WEB_CLIENT_ID,
+            )),
             Some(SubmittedRedirectUri::submitted("https://notes.example/")),
             None,
             None,

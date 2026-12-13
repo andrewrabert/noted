@@ -6,10 +6,10 @@ use clap::Args;
 use tempfile::TempDir;
 use tokio::sync::mpsc;
 
-use noted::error::{NotedError, Result, io_error, rejected, unavailable};
-use noted::tools::{ReadArgs, SearchNotesArgs, Tools, WriteArgs};
-use noted::{NoteEvent, NotePath, TextPath};
 use noted_client::{Backend, NoteChanges};
+use noted_core::error::{NotedError, Result, io_error, rejected, unavailable};
+use noted_core::tools::{ReadArgs, SearchNotesArgs, Tools, WriteArgs};
+use noted_core::{NoteEvent, NotePath, TextPath};
 
 use crate::config::Config;
 use crate::picker::Pick;
