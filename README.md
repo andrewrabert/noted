@@ -46,7 +46,6 @@ is also available.
 ### macOS
 
 - [Apple Silicon](https://nightly.link/andrewrabert/noted/workflows/ci/main/noted-aarch64-apple-darwin.zip)
-- [Intel](https://nightly.link/andrewrabert/noted/workflows/ci/main/noted-x86_64-apple-darwin.zip)
 
 ### Windows
 
